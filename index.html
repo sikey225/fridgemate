@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>冰箱管家 FridgeMate — 本機冰箱庫存與避雷評分</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f5f7f4;
+      --surface: #ffffff;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5.25rem); }
+    .item-card {
+      transition: transform 0.18s ease, opacity 0.22s ease, box-shadow 0.18s ease;
+    }
+    .item-card.crossing-off {
+      transform: translateX(18px) scale(0.98);
+      opacity: 0.35;
+    }
+    .strike-line {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: #94a3b8;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.22s ease-out forwards; }
+    .star-btn { transition: transform 0.12s ease; }
+    .star-btn:active { transform: scale(1.25); }
+  </style>
+</head>
+<body class="min-h-screen bg-[#eef2ed] flex justify-center">
+  <!-- App Shell (Mobile-first, centered card on wider screens) -->
+  <div id="app-shell" class="w-full max-w-md min-h-screen bg-[#f5f7f4] relative flex flex-col sm:shadow-2xl sm:my-4 sm:min-h-[calc(100vh-2rem)] sm:rounded-[28px] sm:overflow-hidden">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 pt-3.5 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="refrigerator" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold text-slate-900 leading-tight truncate">冰箱管家</h1>
+            <p class="text-[11px] text-slate-500 leading-tight">本機儲存 · 到期提醒 · 避雷評分</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-quick-ai" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 active:scale-95 transition text-xs font-semibold">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+            <span>批次新增</span>
+          </button>
+          <button id="btn-header-cloud" type="button" aria-label="Google 雲端備份" title="Google 雲端備份" class="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-95 transition flex items-center justify-center text-sky-600">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-open-settings" type="button" aria-label="設定與備份" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition flex items-center justify-center text-slate-600">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Strip (Visible on Fridge Tab) -->
+      <div id="header-stats" class="grid grid-cols-3 gap-2 mt-3">
+        <button type="button" data-stat-filter="urgent" class="stat-pill text-left px-2.5 py-2 rounded-xl bg-rose-50/90 border border-rose-100 hover:bg-rose-100/70 transition">
+          <div class="text-[11px] font-medium text-rose-600 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+            <span>2週內/已過期</span>
+          </div>
+          <div id="stat-urgent" class="text-lg font-bold text-rose-700 leading-snug mt-0.5">0</div>
+        </button>
+        <button type="button" data-stat-filter="all" class="stat-pill text-left px-2.5 py-2 rounded-xl bg-teal-50/90 border border-teal-100 hover:bg-teal-100/70 transition">
+          <div class="text-[11px] font-medium text-teal-700 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+            <span>冰箱庫存</span>
+          </div>
+          <div id="stat-active" class="text-lg font-bold text-teal-800 leading-snug mt-0.5">0</div>
+        </button>
+        <button type="button" data-stat-filter="blacklist" class="stat-pill text-left px-2.5 py-2 rounded-xl bg-amber-50/90 border border-amber-100 hover:bg-amber-100/70 transition">
+          <div class="text-[11px] font-medium text-amber-700 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            <span>已評分紀錄</span>
+          </div>
+          <div id="stat-rated" class="text-lg font-bold text-amber-800 leading-snug mt-0.5">0</div>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 overflow-y-auto px-4 pt-3 safe-bottom">
+
+      <!-- ==================== TAB 1: FRIDGE INVENTORY ==================== -->
+      <section id="view-fridge" class="space-y-3">
+        <!-- Search & Sort Bar -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="fridge-search" type="search" placeholder="搜尋食材、品牌或備註..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+          </div>
+          <select id="fridge-sort" aria-label="排序方式" class="py-2.5 pl-2.5 pr-7 text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/30">
+            <option value="expiry">到期日近→遠</option>
+            <option value="newest">最新加入</option>
+            <option value="rating">分數高→低</option>
+          </select>
+        </div>
+
+        <!-- Storage Zone Filter Chips -->
+        <div id="zone-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-zone="all" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">全部</button>
+          <button type="button" data-zone="冷藏" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 transition">❄️ 冷藏</button>
+          <button type="button" data-zone="冷凍" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 transition">🧊 冷凍</button>
+          <button type="button" data-zone="蔬果" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 transition">🥬 蔬果</button>
+          <button type="button" data-zone="常溫" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 transition">🥫 常溫</button>
+          <button type="button" data-zone="urgent" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-rose-600 border border-rose-200 transition">⏰ 2週內到期</button>
+        </div>
+
+        <!-- Tip Banner -->
+        <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+          <span>多件食材點 -1 可逐個劃掉，點卡片可編輯或打分</span>
+          <span id="fridge-count-label" class="font-semibold text-slate-600">0 項</span>
+        </div>
+
+        <!-- Active Items List -->
+        <div id="fridge-list" class="space-y-2.5"></div>
+
+        <!-- Empty State -->
+        <div id="fridge-empty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="package-open" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">目前沒有符合條件的食材</p>
+          <p class="text-xs text-slate-500 mt-1">點下方「新增」複製 AI 格式或直接貼上清單一次入庫！</p>
+          <button id="btn-empty-add" type="button" class="mt-4 px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 active:scale-95 transition">
+            + 新增食材
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: ADD / BATCH PASTE & MANUAL ==================== -->
+      <section id="view-add" class="hidden space-y-3.5">
+        <!-- Sub-mode switcher -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/80 rounded-2xl">
+          <button type="button" data-add-mode="batch-paste" class="add-mode-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white text-teal-700 shadow-sm transition flex items-center justify-center gap-1.5">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+            <span>貼上批次 / AI 格式</span>
+          </button>
+          <button type="button" data-add-mode="manual" class="add-mode-btn py-2 px-2 rounded-xl text-xs font-medium text-slate-600 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+            <span>單筆手動</span>
+          </button>
+        </div>
+
+        <!-- Mode A: Batch Copy-Paste Parser + Copy AI Format Prompt -->
+        <div id="add-panel-batch-paste" class="space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3 shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">貼上批次新增</h2>
+                <p class="text-xs text-slate-500 mt-0.5">複製 AI 格式貼給 Gemini / ChatGPT，或照下方範例直接逐行輸入</p>
+              </div>
+              <button id="btn-copy-ai-prompt" type="button" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800 active:scale-95 transition shadow-sm">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>複製 AI 格式</span>
+              </button>
+            </div>
+
+            <!-- Always-visible Format Guide & Examples -->
+            <div class="rounded-xl bg-teal-50/60 border border-teal-200/70 p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-bold text-teal-900">
+                <span>格式說明（每行一項，可用 | 或空格隔開）</span>
+                <span class="text-[10px] font-medium text-teal-700">區域：冷藏/冷凍/蔬果/常溫</span>
+              </div>
+              <div class="text-[11px] text-teal-950/90 font-mono bg-white/80 rounded-lg px-2.5 py-2 leading-relaxed space-y-0.5 border border-teal-100">
+                <div class="text-[10px] text-slate-400">品名 | 數量 | 區域 | 到期日 | 品牌備註</div>
+                <div>義美全脂鮮乳 | 1瓶 | 冷藏 | 2026-12-05 | 義美</div>
+                <div>洗選雞蛋 | 8顆 | 冷藏 | 14天 | 大成</div>
+                <div>冷凍水餃 2包 冷凍 45天</div>
+                <div>有機菠菜 2把 蔬果 4天</div>
+              </div>
+              <p class="text-[10px] text-teal-800/80">💡 數量寫數字開頭（如 <code class="bg-white/80 px-1 rounded">8顆</code>、<code class="bg-white/80 px-1 rounded">6杯</code>）會自動啟用逐個劃掉圓點！</p>
+            </div>
+
+            <textarea id="batch-textarea" rows="5" placeholder="在這裡貼上 AI 回覆的清單，或照上方範例逐行輸入..." class="w-full p-3 text-xs leading-relaxed bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"></textarea>
+
+            <div class="flex items-center gap-2">
+              <button id="btn-parse-batch" type="button" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 active:scale-[0.99] transition flex items-center justify-center gap-1.5">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                <span>智慧解析清單</span>
+              </button>
+              <button id="btn-batch-sample" type="button" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium hover:bg-slate-200 transition">
+                載入範例
+              </button>
+              <button id="btn-batch-clear" type="button" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-medium hover:bg-slate-200 transition">
+                清空
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Parsed Batch Preview Card (Shown when AI or Batch Paste has parsed items) -->
+        <div id="parsed-preview-card" class="hidden bg-white rounded-2xl border-2 border-teal-500/40 p-4 space-y-3 shadow-md animate-slide-up">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="list-checks" class="w-4 h-4 text-teal-600"></i>
+                <span>待新增清單 (<span id="parsed-count">0</span> 項)</span>
+              </h3>
+              <p class="text-[11px] text-slate-500">可直接在下方微調名稱、區域與到期日再放入冰箱</p>
+            </div>
+            <button id="btn-clear-parsed" type="button" class="text-xs text-slate-400 hover:text-rose-600">取消</button>
+          </div>
+          <div id="parsed-items-list" class="space-y-2 max-h-80 overflow-y-auto pr-0.5"></div>
+          <button id="btn-commit-parsed" type="button" class="w-full py-3 rounded-xl bg-teal-600 text-white text-sm font-bold hover:bg-teal-700 active:scale-[0.99] transition shadow-sm flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>一鍵全部放入冰箱</span>
+          </button>
+        </div>
+
+        <!-- Mode C: Single Manual Entry -->
+        <div id="add-panel-manual" class="hidden bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-900 mb-3">單筆新增食材</h2>
+          <div id="duplicate-banner" class="hidden mb-3 px-3 py-2 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-800 flex items-center justify-between gap-2">
+            <span id="duplicate-banner-text">已複製食材資料，改一下到期日就能加入</span>
+            <button id="btn-clear-duplicate-banner" type="button" class="text-[11px] font-semibold text-teal-700 hover:underline shrink-0">關閉</button>
+          </div>
+          <form id="manual-add-form" class="space-y-3">
+            <div>
+              <label for="m-name" class="block text-xs font-semibold text-slate-700 mb-1">食材名稱 *</label>
+              <input id="m-name" type="text" required placeholder="例如：義美全脂鮮乳、舒肥雞胸肉" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="m-brand" class="block text-xs font-semibold text-slate-700 mb-1">品牌 / 購買處</label>
+                <input id="m-brand" type="text" placeholder="例如：好市多、全聯" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+              </div>
+              <div>
+                <label for="m-qty" class="block text-xs font-semibold text-slate-700 mb-1">數量 / 單位</label>
+                <input id="m-qty" type="text" value="1個" placeholder="例如：8個、2瓶、6杯" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] text-slate-500 mr-1">快選數量：</span>
+              <button type="button" data-quick-qty="1個" class="quick-qty-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">1個</button>
+              <button type="button" data-quick-qty="2個" class="quick-qty-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">2個</button>
+              <button type="button" data-quick-qty="4個" class="quick-qty-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">4個</button>
+              <button type="button" data-quick-qty="6個" class="quick-qty-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">6個</button>
+              <button type="button" data-quick-qty="8個" class="quick-qty-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">8個</button>
+              <button type="button" data-quick-qty="10個" class="quick-qty-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">10個</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="m-zone" class="block text-xs font-semibold text-slate-700 mb-1">存放區域</label>
+                <select id="m-zone" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30">
+                  <option value="冷藏">❄️ 冷藏</option>
+                  <option value="冷凍">🧊 冷凍</option>
+                  <option value="蔬果">🥬 蔬果</option>
+                  <option value="常溫">🥫 常溫</option>
+                </select>
+              </div>
+              <div>
+                <label for="m-expiry" class="block text-xs font-semibold text-slate-700 mb-1">到期日 *（直接輸入）</label>
+                <input id="m-expiry" type="text" required autocomplete="off" placeholder="12/05、1205 或 7天" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+                <div id="m-expiry-hint" class="text-[10px] text-teal-700 mt-1 leading-tight"></div>
+              </div>
+            </div>
+
+            <!-- Quick Expiry Shortcuts -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] text-slate-500 mr-1">快選到期：</span>
+              <button type="button" data-quick-days="3" class="quick-days-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">+3天</button>
+              <button type="button" data-quick-days="7" class="quick-days-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">+7天</button>
+              <button type="button" data-quick-days="14" class="quick-days-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">+14天</button>
+              <button type="button" data-quick-days="30" class="quick-days-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">+30天</button>
+              <button type="button" data-quick-days="90" class="quick-days-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">+3個月</button>
+            </div>
+
+            <div>
+              <label for="m-note" class="block text-xs font-semibold text-slate-700 mb-1">備註 / 料理想法</label>
+              <input id="m-note" type="text" placeholder="選填：例如開封後要三天內喝完" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 text-white text-sm font-bold hover:bg-teal-700 active:scale-[0.99] transition shadow-sm">
+              加入冰箱
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: RATINGS / REBUY & BLACKLIST ==================== -->
+      <section id="view-ratings" class="hidden space-y-3">
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 border border-amber-200/70 rounded-2xl p-3.5">
+          <h2 class="text-sm font-bold text-amber-950 flex items-center gap-1.5">
+            <i data-lucide="award" class="w-4 h-4 text-amber-600"></i>
+            <span>美味評分 & 採買避雷清單</span>
+          </h2>
+          <p class="text-xs text-amber-800/80 mt-0.5">逛超市前查一下！用掉劃掉的食材分數都會永久保留在這裡。</p>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="ratings-search" type="search" placeholder="查查買過沒？輸入品名或品牌..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+        </div>
+
+        <div id="rating-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" data-rfilter="all" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">全部評分</button>
+          <button type="button" data-rfilter="rebuy" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-emerald-700 border border-emerald-200 transition">⭐ 必回購 (4-5分)</button>
+          <button type="button" data-rfilter="ok" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-amber-700 border border-amber-200 transition">😐 普通 (3分)</button>
+          <button type="button" data-rfilter="avoid" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-rose-700 border border-rose-200 transition">🚫 避雷不買 (1-2分)</button>
+        </div>
+
+        <div id="ratings-list" class="space-y-2.5"></div>
+
+        <div id="ratings-empty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="star" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">還沒有符合的評分紀錄</p>
+          <p class="text-xs text-slate-500 mt-1">吃完劃掉食材時順手點個星星，下次買菜就不踩雷！</p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CONSUMED HISTORY ==================== -->
+      <section id="view-history" class="hidden space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">已用完 / 劃掉紀錄</h2>
+            <p class="text-[11px] text-slate-500">誤劃可一鍵放回，好吃也能一鍵「再次購買」</p>
+          </div>
+          <button id="btn-clear-unrated-history" type="button" class="text-xs font-medium text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition">
+            清除未評分紀錄
+          </button>
+        </div>
+
+        <div id="history-list" class="space-y-2"></div>
+
+        <div id="history-empty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="check-check" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-700">還沒有已用完的食材</p>
+          <p class="text-xs text-slate-500 mt-1">在冰箱列表點選左側圓圈劃掉用完的東西，就會出現在這裡</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Quick-Rate & Undo Toast -->
+    <div id="quick-rate-toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[420px] z-40 bg-slate-900 text-white rounded-2xl p-3.5 shadow-xl border border-slate-700/80 animate-slide-up">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs font-semibold truncate">
+          已劃掉「<span id="toast-item-name" class="text-teal-300"></span>」
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-toast-undo" type="button" class="text-xs font-bold text-amber-300 hover:text-amber-200 px-2 py-0.5 rounded-lg bg-white/10">復原</button>
+          <button id="btn-toast-close" type="button" aria-label="關閉" class="text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+        <span class="text-[11px] text-slate-300">好吃嗎？順手評分：</span>
+        <div id="toast-stars" class="flex items-center gap-1">
+          <button type="button" data-star="1" class="star-btn p-1 text-slate-500 hover:text-amber-400" aria-label="1分">★</button>
+          <button type="button" data-star="2" class="star-btn p-1 text-slate-500 hover:text-amber-400" aria-label="2分">★</button>
+          <button type="button" data-star="3" class="star-btn p-1 text-slate-500 hover:text-amber-400" aria-label="3分">★</button>
+          <button type="button" data-star="4" class="star-btn p-1 text-slate-500 hover:text-amber-400" aria-label="4分">★</button>
+          <button type="button" data-star="5" class="star-btn p-1 text-slate-500 hover:text-amber-400" aria-label="5分">★</button>
+        </div>
+        <button id="btn-toast-detail" type="button" class="text-[11px] font-semibold text-teal-300 hover:text-teal-200 underline">寫心得</button>
+      </div>
+    </div>
+
+    <!-- Simple Info Toast -->
+    <div id="simple-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 py-1.5 grid grid-cols-4 gap-1">
+      <button type="button" data-tab="fridge" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-700 bg-teal-50/80 transition">
+        <i data-lucide="refrigerator" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold mt-0.5">冰箱</span>
+      </button>
+      <button type="button" data-tab="add" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 transition">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium mt-0.5">新增</span>
+      </button>
+      <button type="button" data-tab="ratings" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 transition">
+        <i data-lucide="star" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium mt-0.5">評價避雷</span>
+      </button>
+      <button type="button" data-tab="history" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 transition">
+        <i data-lucide="history" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium mt-0.5">已用完</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: ITEM DETAIL / EDIT / RATE ==================== -->
+  <div id="item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 gap-2">
+        <h3 class="text-base font-bold text-slate-900">編輯食材與評分</h3>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-duplicate-item-modal" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold transition">
+            <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+            <span>複製新增</span>
+          </button>
+          <button id="btn-close-item-modal" type="button" aria-label="關閉" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <form id="edit-item-form" class="space-y-3.5 mt-3.5">
+        <input id="e-id" type="hidden" />
+        <div>
+          <label for="e-name" class="block text-xs font-semibold text-slate-700 mb-1">食材名稱</label>
+          <input id="e-name" type="text" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="e-brand" class="block text-xs font-semibold text-slate-700 mb-1">品牌 / 購買處</label>
+            <input id="e-brand" type="text" placeholder="例如：全聯、義美" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+          </div>
+          <div>
+            <label for="e-qty" class="block text-xs font-semibold text-slate-700 mb-1">數量 / 單位</label>
+            <input id="e-qty" type="text" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="e-zone" class="block text-xs font-semibold text-slate-700 mb-1">存放區域</label>
+            <select id="e-zone" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="冷藏">❄️ 冷藏</option>
+              <option value="冷凍">🧊 冷凍</option>
+              <option value="蔬果">🥬 蔬果</option>
+              <option value="常溫">🥫 常溫</option>
+            </select>
+          </div>
+          <div>
+            <label for="e-expiry" class="block text-xs font-semibold text-slate-700 mb-1">到期日（直接輸入）</label>
+            <input id="e-expiry" type="text" required autocomplete="off" placeholder="12/05、1205 或 7天" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+            <div id="e-expiry-hint" class="text-[10px] text-teal-700 mt-1 leading-tight"></div>
+          </div>
+        </div>
+
+        <!-- Rating Section inside Modal -->
+        <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-950">美味評分（以後買菜參考）</span>
+            <button id="btn-clear-rating" type="button" class="text-[11px] text-amber-700 hover:underline">清除分數</button>
+          </div>
+
+          <div id="modal-stars" class="flex items-center gap-2 justify-center py-1">
+            <button type="button" data-mstar="1" class="star-btn text-3xl text-slate-300" aria-label="1顆星">★</button>
+            <button type="button" data-mstar="2" class="star-btn text-3xl text-slate-300" aria-label="2顆星">★</button>
+            <button type="button" data-mstar="3" class="star-btn text-3xl text-slate-300" aria-label="3顆星">★</button>
+            <button type="button" data-mstar="4" class="star-btn text-3xl text-slate-300" aria-label="4顆星">★</button>
+            <button type="button" data-mstar="5" class="star-btn text-3xl text-slate-300" aria-label="5顆星">★</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-verdict="rebuy" class="verdict-btn py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 transition">⭐ 必回購</button>
+            <button type="button" data-verdict="ok" class="verdict-btn py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 transition">😐 普通</button>
+            <button type="button" data-verdict="avoid" class="verdict-btn py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 transition">🚫 雷品不買</button>
+          </div>
+
+          <div>
+            <label for="e-review" class="block text-[11px] font-semibold text-amber-900 mb-1">試吃心得 / 避雷理由</label>
+            <textarea id="e-review" rows="2" placeholder="例如：太鹹下次不買、氣炸超脆必回購..." class="w-full px-3 py-2 text-xs bg-white border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400/40"></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btn-delete-item" type="button" class="px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 transition">
+            刪除
+          </button>
+          <button id="btn-toggle-consumed-modal" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">
+            劃掉用完
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-bold hover:bg-teal-700 transition shadow-sm">
+            儲存變更
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SETTINGS & BACKUP ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl animate-slide-up space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-bold text-slate-900">設定與本機備份</h3>
+        <button id="btn-close-settings" type="button" aria-label="關閉" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Google Apps Script Cloud Backup -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-600"></i>
+            <span>Google 雲端備份（Apps Script）</span>
+          </h4>
+          <button id="btn-toggle-gas-guide" type="button" class="text-[11px] font-semibold text-sky-700 hover:underline">
+            查看程式碼與教學
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          將資料直接存成你 Google 雲端硬碟裡的 <code class="bg-slate-100 px-1 rounded">fridgemate-backup.json</code>。
+        </p>
+
+        <!-- Collapsible GAS Code & Setup Guide -->
+        <div id="gas-guide-panel" class="hidden rounded-2xl bg-sky-50/70 border border-sky-200/80 p-3 space-y-2">
+          <div class="text-[11px] text-sky-950 font-semibold">4 步驟完成個人 Google 雲端備份：</div>
+          <ol class="text-[11px] text-sky-900/90 space-y-1 list-decimal list-inside leading-relaxed">
+            <li>前往 <span class="font-semibold">script.google.com</span> 點「新專案」。</li>
+            <li>複製下方程式碼蓋掉原本內容，把第一行 <code class="bg-white/80 px-1 rounded">SECRET_TOKEN</code> 改成你自訂的密碼並儲存。</li>
+            <li>點右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」→ 執行身分選「我」、誰可以存取選「所有人」→ 部署並授權。</li>
+            <li>複製產生的「網頁應用程式網址」貼到下方欄位即可！</li>
+          </ol>
+          <pre id="gas-code-preview" class="text-[10px] leading-relaxed bg-slate-900 text-slate-100 p-2.5 rounded-xl overflow-x-auto max-h-40"></pre>
+          <button id="btn-copy-gas-code" type="button" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>複製 Apps Script 程式碼</span>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <input id="input-gas-url" type="url" placeholder="貼上部署網址 https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/30" />
+          <div class="flex gap-2">
+            <input id="input-gas-token" type="password" placeholder="自訂安全密鑰（需與 GAS 內一致）" class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/30" />
+            <button id="btn-save-gas" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900">儲存</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-gas-backup" type="button" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
+            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+            <span>立即雲端備份</span>
+          </button>
+          <button id="btn-gas-restore" type="button" class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+            <span>從雲端還原</span>
+          </button>
+        </div>
+        <div id="gas-sync-status" class="text-[11px] text-slate-500">尚未設定雲端同步</div>
+      </div>
+
+      <!-- Backup & Restore -->
+      <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <h4 class="text-xs font-bold text-slate-800">本機檔案匯出 / 匯入</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-json" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>下載 JSON 備份</span>
+          </button>
+          <label for="import-json-input" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>匯入 JSON 檔</span>
+            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <button id="btn-copy-backup" type="button" class="w-full py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium transition">
+          複製全部資料到剪貼簿
+        </button>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="pt-3 border-t border-slate-100 space-y-2">
+        <h4 class="text-xs font-bold text-rose-700">資料管理</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-reset-demo" type="button" class="py-2 px-3 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold transition">
+            恢復範例資料
+          </button>
+          <button id="btn-wipe-all" type="button" class="py-2 px-3 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition">
+            清空所有資料
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IN-PAGE CONFIRM ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-2xl p-5 shadow-2xl space-y-3 animate-slide-up">
+      <h3 id="confirm-title" class="text-sm font-bold text-slate-900">確認操作</h3>
+      <p id="confirm-message" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btn-confirm-cancel" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">取消</button>
+        <button id="btn-confirm-ok" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'fridgemate_v1_data';
+      const GAS_CONFIG_STORAGE = 'fridgemate_v1_gas_config';
+
+      const GAS_SCRIPT_TEMPLATE = `const SECRET_TOKEN = 'my-fridge-2026'; // 請改成你自己的密碼
+const FILE_NAME = 'fridgemate-backup.json';
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getBackupFile() {
+  const files = DriveApp.getFilesByName(FILE_NAME);
+  return files.hasNext() ? files.next() : null;
+}
+
+function doGet(e) {
+  if (!e || !e.parameter || e.parameter.token !== SECRET_TOKEN) {
+    return jsonOut({ ok: false, error: '密鑰錯誤' });
+  }
+  const file = getBackupFile();
+  if (!file) return jsonOut({ ok: false, error: '雲端尚無備份檔案' });
+  try {
+    const data = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+    return jsonOut({ ok: true, data });
+  } catch (err) {
+    return jsonOut({ ok: false, error: '備份檔讀取失敗' });
+  }
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    if (body.token !== SECRET_TOKEN) {
+      return jsonOut({ ok: false, error: '密鑰錯誤' });
+    }
+    const payload = JSON.stringify({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      items: body.items || []
+    }, null, 2);
+    const file = getBackupFile();
+    if (file) {
+      file.setContent(payload);
+    } else {
+      DriveApp.createFile(FILE_NAME, payload, MimeType.PLAIN_TEXT);
+    }
+    return jsonOut({ ok: true, count: (body.items || []).length, updatedAt: new Date().toISOString() });
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err) });
+  }
+}`;
+
+      const AI_PROMPT_TEMPLATE = `請幫我辨識這張照片裡的所有食材或食品，並嚴格按照以下格式輸出（每行一項，不要加多餘說明或編號）：
+品名 | 數量 | 存放區域(冷藏/冷凍/蔬果/常溫) | 到期日(YYYY-MM-DD或預估天數如7天) | 品牌或備註
+
+範例：
+義美全脂鮮乳 | 1瓶 | 冷藏 | 7天 | 義美
+冷凍高麗菜水餃 | 1包 | 冷凍 | 60天 | 桂冠
+有機青江菜 | 2把 | 蔬果 | 4天 | 全聯`;
+
+      // ==================== HELPERS ====================
+      function todayStr(offsetDays = 0) {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function daysUntil(dateStr) {
+        if (!dateStr) return 999;
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return 999;
+        const target = new Date(parts[0], parts[1] - 1, parts[2]);
+        return Math.round((target - now) / 86400000);
+      }
+
+      function formatShortDate(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        return `${Number(parts[1])}/${Number(parts[2])}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function uid() {
+        return 'fm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function parseQtyString(qtyStr) {
+        const s = String(qtyStr || '').trim();
+        const m = s.match(/^(\d+)\s*(.*)$/);
+        if (m) {
+          const n = Math.max(1, parseInt(m[1], 10));
+          const unit = (m[2] || '').trim() || '個';
+          return { total: n, remaining: n, unit, qty: `${n}${unit}` };
+        }
+        return { total: 1, remaining: 1, unit: '', qty: s || '1份' };
+      }
+
+      function normalizeItemCounts(item) {
+        if (typeof item.total === 'number' && item.total >= 1 && typeof item.remaining === 'number') {
+          item.remaining = Math.max(0, Math.min(item.total, item.remaining));
+          item.unit = item.unit !== undefined ? item.unit : '';
+          if (item.total > 1) {
+            item.qty = `${item.remaining}${item.unit || '個'}`;
+          }
+          return item;
+        }
+        const parsed = parseQtyString(item.qty);
+        item.total = parsed.total;
+        item.remaining = item.consumed ? 0 : parsed.remaining;
+        item.unit = parsed.unit;
+        item.qty = parsed.qty;
+        return item;
+      }
+
+      function safeReadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeWriteStorage(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (e) {}
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function createSampleItems() {
+        return [
+          {
+            id: uid(),
+            name: '義美全脂鮮乳',
+            brand: '義美 / 全聯',
+            qty: '1瓶',
+            zone: '冷藏',
+            expiry: todayStr(2),
+            consumed: false,
+            consumedAt: null,
+            rating: 5,
+            verdict: 'rebuy',
+            review: '奶香濃郁不膩，拿來泡拿鐵最順口，必回購！',
+            createdAt: Date.now() - 500000
+          },
+          {
+            id: uid(),
+            name: '洗選動福蛋',
+            brand: '大成',
+            qty: '8顆',
+            zone: '冷藏',
+            expiry: todayStr(9),
+            consumed: false,
+            consumedAt: null,
+            rating: 4,
+            verdict: 'rebuy',
+            review: '蛋黃飽滿沒腥味。',
+            createdAt: Date.now() - 400000
+          },
+          {
+            id: uid(),
+            name: '有機青江菜',
+            brand: '家樂福',
+            qty: '2把',
+            zone: '蔬果',
+            expiry: todayStr(0),
+            consumed: false,
+            consumedAt: null,
+            rating: 0,
+            verdict: '',
+            review: '',
+            createdAt: Date.now() - 300000
+          },
+          {
+            id: uid(),
+            name: '冷凍藍莓',
+            brand: '好市多 Kirkland',
+            qty: '半袋',
+            zone: '冷凍',
+            expiry: todayStr(45),
+            consumed: false,
+            consumedAt: null,
+            rating: 5,
+            verdict: 'rebuy',
+            review: '大顆又甜，配優格超方便。',
+            createdAt: Date.now() - 200000
+          },
+          {
+            id: uid(),
+            name: '即食辣味雞胸肉',
+            brand: '某超商自有品牌',
+            qty: '1包',
+            zone: '冷藏',
+            expiry: todayStr(-3),
+            consumed: true,
+            consumedAt: todayStr(-4),
+            rating: 2,
+            verdict: 'avoid',
+            review: '口感太柴又偏鹹，下次千萬不要再買！',
+            createdAt: Date.now() - 900000
+          }
+        ];
+      }
+
+      // ==================== STATE ====================
+      let state = {
+        items: [],
+        activeTab: 'fridge',
+        addMode: 'batch-paste',
+        zoneFilter: 'all',
+        fridgeSearch: '',
+        fridgeSort: 'expiry',
+        ratingFilter: 'all',
+        ratingSearch: '',
+        parsedQueue: [],
+        gasUrl: '',
+        gasToken: '',
+        lastCloudSync: '',
+        lastCrossedItemId: null,
+        modalRating: 0,
+        modalVerdict: '',
+        copiedRatingMeta: null
+      };
+
+      let toastTimer = null;
+      let simpleToastTimer = null;
+      let confirmCallback = null;
+
+      function loadState() {
+        const saved = safeReadStorage(STORAGE_KEY, null);
+        if (saved && Array.isArray(saved.items)) {
+          state.items = saved.items.map(normalizeItemCounts);
+        } else {
+          state.items = createSampleItems().map(normalizeItemCounts);
+          saveState();
+        }
+        const gasCfg = safeReadStorage(GAS_CONFIG_STORAGE, null);
+        if (gasCfg) {
+          state.gasUrl = gasCfg.url || '';
+          state.gasToken = gasCfg.token || '';
+          state.lastCloudSync = gasCfg.lastSync || '';
+        }
+      }
+
+      function saveState() {
+        safeWriteStorage(STORAGE_KEY, { version: 1, items: state.items });
+      }
+
+      // ==================== TOASTS & CONFIRM ====================
+      function showSimpleToast(msg) {
+        const el = document.getElementById('simple-toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(simpleToastTimer);
+        simpleToastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 2300);
+      }
+
+      function showQuickRateToast(item) {
+        state.lastCrossedItemId = item.id;
+        const toast = document.getElementById('quick-rate-toast');
+        document.getElementById('toast-item-name').textContent = item.name;
+        updateToastStarsUI(item.rating || 0);
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 7000);
+      }
+
+      function updateToastStarsUI(rating) {
+        document.querySelectorAll('#toast-stars [data-star]').forEach(btn => {
+          const val = Number(btn.dataset.star);
+          btn.classList.toggle('text-amber-400', val <= rating);
+          btn.classList.toggle('text-slate-500', val > rating);
+        });
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onOk;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        confirmCallback = null;
+        document.getElementById('confirm-modal').classList.add('hidden');
+      }
+
+      // ==================== SMART BATCH PARSER ====================
+      function isValidYMD(y, mo, da) {
+        if (mo < 1 || mo > 12 || da < 1 || da > 31) return false;
+        const d = new Date(y, mo - 1, da);
+        return d.getFullYear() === y && d.getMonth() === mo - 1 && d.getDate() === da;
+      }
+
+      function inferYearForMonthDay(mo, da) {
+        const now = new Date();
+        let y = now.getFullYear();
+        const cand = new Date(y, mo - 1, da);
+        if (cand < new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)) {
+          y += 1;
+        }
+        return y;
+      }
+
+      function parseExpiryToken(token) {
+        const t = String(token || '').trim();
+        if (!t) return null;
+        // YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD
+        let m = t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+        if (m) {
+          const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+          if (isValidYMD(y, mo, da)) {
+            return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+          }
+          return null;
+        }
+        // YYYYMMDD (8 digits)
+        m = t.match(/^(\d{4})(\d{2})(\d{2})$/);
+        if (m) {
+          const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+          if (isValidYMD(y, mo, da)) {
+            return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+          }
+          return null;
+        }
+        // MM/DD, MM-DD, MM.DD
+        m = t.match(/^(\d{1,2})[-/.](\d{1,2})$/);
+        if (m) {
+          const mo = Number(m[1]), da = Number(m[2]);
+          const y = inferYearForMonthDay(mo, da);
+          if (isValidYMD(y, mo, da)) {
+            return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+          }
+          return null;
+        }
+        // MMDD (4 digits, e.g. 1205)
+        m = t.match(/^(\d{2})(\d{2})$/);
+        if (m) {
+          const mo = Number(m[1]), da = Number(m[2]);
+          const y = inferYearForMonthDay(mo, da);
+          if (isValidYMD(y, mo, da)) {
+            return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+          }
+          return null;
+        }
+        // X天 / +X天 / X日
+        m = t.match(/^\+?(\d+)\s*[天日]$/);
+        if (m) return todayStr(Number(m[1]));
+        // X週 / X周
+        m = t.match(/^\+?(\d+)\s*[週周]$/);
+        if (m) return todayStr(Number(m[1]) * 7);
+        // X個月 / X月
+        m = t.match(/^\+?(\d+)\s*個?月$/);
+        if (m) return todayStr(Number(m[1]) * 30);
+        return null;
+      }
+
+      function parseFlexibleDateInput(raw) {
+        const t = String(raw || '').trim();
+        if (!t) return null;
+        const parsed = parseExpiryToken(t);
+        if (parsed) return parsed;
+        // Also allow bare 1-3 digit number in manual date box as "+N天"
+        if (/^\d{1,3}$/.test(t)) {
+          return todayStr(Number(t));
+        }
+        return null;
+      }
+
+      function updateExpiryHint(inputId, hintId) {
+        const input = document.getElementById(inputId);
+        const hint = document.getElementById(hintId);
+        if (!input || !hint) return;
+        const val = input.value.trim();
+        if (!val) {
+          hint.textContent = '可打 12/05、1205、2026-12-05 或 7天';
+          hint.className = 'text-[10px] text-slate-400 mt-1 leading-tight';
+          return;
+        }
+        const resolved = parseFlexibleDateInput(val);
+        if (resolved) {
+          const diff = daysUntil(resolved);
+          const diffText = diff === 0 ? '今天到期' : diff > 0 ? `剩 ${diff} 天` : `已過期 ${Math.abs(diff)} 天`;
+          hint.textContent = `→ ${resolved}（${diffText}）`;
+          hint.className = 'text-[10px] text-teal-700 mt-1 leading-tight font-medium';
+        } else {
+          hint.textContent = '格式無法辨識（試試 12/05、1205 或 7天）';
+          hint.className = 'text-[10px] text-rose-600 mt-1 leading-tight';
+        }
+      }
+
+      function inferZone(text) {
+        if (/冷凍|冰棒|冰淇淋|水餃|肉片|毛豆|藍莓/.test(text)) return '冷凍';
+        if (/蔬果|青菜|生菜|高麗菜|菠菜|青江菜|番茄|蘋果|草莓|香蕉|水果|蔥|蒜|菇/.test(text)) return '蔬果';
+        if (/常溫|罐頭|泡麵|餅乾|米|麵條|醬油|油/.test(text)) return '常溫';
+        return '冷藏';
+      }
+
+      function defaultDaysByZone(zone) {
+        if (zone === '冷凍') return 45;
+        if (zone === '蔬果') return 5;
+        if (zone === '常溫') return 30;
+        return 7;
+      }
+
+      function parseBatchText(rawText) {
+        const trimmed = (rawText || '').trim();
+        if (!trimmed) return [];
+
+        // Try JSON array first
+        try {
+          const jsonMatch = trimmed.match(/\[[\s\S]*\]/);
+          if (jsonMatch) {
+            const arr = JSON.parse(jsonMatch[0]);
+            if (Array.isArray(arr) && arr.length > 0) {
+              return arr
+                .filter(x => x && (x.name || x.品名))
+                .map(x => {
+                  const zone = ['冷藏', '冷凍', '蔬果', '常溫'].includes(x.zone || x.區域)
+                    ? (x.zone || x.區域)
+                    : inferZone((x.name || x.品名 || '') + (x.zone || ''));
+                  const rawExp = String(x.expiry || x.到期日 || '');
+                  const expiry = parseExpiryToken(rawExp) || todayStr(Number(x.days) || defaultDaysByZone(zone));
+                  return {
+                    tempId: uid(),
+                    name: String(x.name || x.品名).trim(),
+                    qty: String(x.qty || x.數量 || '1份').trim(),
+                    zone,
+                    expiry,
+                    brand: String(x.brand || x.品牌 || x.note || x.備註 || '').trim()
+                  };
+                });
+            }
+          }
+        } catch (e) {}
+
+        // Line-by-line parser
+        const lines = trimmed
+          .split(/\r?\n/)
+          .map(l => l.replace(/^[\s\-*•\d.)、]+/, '').trim())
+          .filter(l => l.length > 0 && !/^品名\s*[|,，\t]/.test(l));
+
+        const results = [];
+        for (const line of lines) {
+          let parts = [];
+          if (line.includes('|')) {
+            parts = line.split('|').map(s => s.trim()).filter(Boolean);
+          } else if (line.includes('\t')) {
+            parts = line.split('\t').map(s => s.trim()).filter(Boolean);
+          } else if (line.includes('，') || line.includes(',')) {
+            parts = line.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+          }
+
+          if (parts.length >= 2) {
+            const name = parts[0];
+            let qty = '1份';
+            let zone = '';
+            let expiry = null;
+            let brand = '';
+
+            for (let i = 1; i < parts.length; i++) {
+              const p = parts[i];
+              if (['冷藏', '冷凍', '蔬果', '常溫'].includes(p)) {
+                zone = p;
+              } else if (!expiry && parseExpiryToken(p)) {
+                expiry = parseExpiryToken(p);
+              } else if (qty === '1份' && /^\d/.test(p)) {
+                qty = p;
+              } else if (!brand) {
+                brand = p;
+              }
+            }
+            if (!zone) zone = inferZone(line);
+            if (!expiry) expiry = todayStr(defaultDaysByZone(zone));
+            results.push({ tempId: uid(), name, qty, zone, expiry, brand });
+          } else {
+            // Free-form natural language line: e.g. "洗選雞蛋 1盒 12/15 全聯"
+            const tokens = line.split(/\s+/);
+            const nameTokens = [];
+            let qty = '1份';
+            let zone = '';
+            let expiry = null;
+
+            for (const tok of tokens) {
+              if (['冷藏', '冷凍', '蔬果', '常溫'].includes(tok)) {
+                zone = tok;
+              } else if (!expiry && parseExpiryToken(tok)) {
+                expiry = parseExpiryToken(tok);
+              } else if (qty === '1份' && /^\d+[瓶盒包顆袋把罐條支克gG公斤份杯個塊片]?$/.test(tok)) {
+                qty = tok;
+              } else {
+                nameTokens.push(tok);
+              }
+            }
+            const name = nameTokens.join(' ').trim() || line;
+            if (!zone) zone = inferZone(line);
+            if (!expiry) expiry = todayStr(defaultDaysByZone(zone));
+            results.push({ tempId: uid(), name, qty, zone, expiry, brand: '' });
+          }
+        }
+        return results;
+      }
+
+
+
+      // ==================== GOOGLE APPS SCRIPT CLOUD SYNC ====================
+      function saveGasConfig() {
+        safeWriteStorage(GAS_CONFIG_STORAGE, {
+          url: state.gasUrl,
+          token: state.gasToken,
+          lastSync: state.lastCloudSync
+        });
+      }
+
+      function updateGasStatusUI(customMsg) {
+        const el = document.getElementById('gas-sync-status');
+        if (!el) return;
+        if (customMsg) {
+          el.textContent = customMsg;
+          return;
+        }
+        if (!state.gasUrl) {
+          el.textContent = '尚未設定 Google Apps Script 備份網址';
+        } else if (state.lastCloudSync) {
+          el.textContent = `已連線 · 上次同步：${state.lastCloudSync}`;
+        } else {
+          el.textContent = '已儲存網址，點上方按鈕即可開始備份';
+        }
+      }
+
+      async function backupToGas() {
+        if (!state.gasUrl) {
+          document.getElementById('settings-modal').classList.remove('hidden');
+          document.getElementById('input-gas-url').value = state.gasUrl || '';
+          document.getElementById('input-gas-token').value = state.gasToken || '';
+          updateGasStatusUI();
+          showSimpleToast('請先在設定頁填入 GAS 備份網址');
+          return;
+        }
+        if (!/^https:\/\/script\.google\.com\//.test(state.gasUrl)) {
+          showSimpleToast('網址須為 https://script.google.com/ 開頭');
+          return;
+        }
+        const btn = document.getElementById('btn-gas-backup');
+        if (btn) btn.disabled = true;
+        updateGasStatusUI('正在備份到 Google 雲端硬碟...');
+        showSimpleToast('正在備份到 Google 雲端...');
+
+        try {
+          const resp = await fetch(state.gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              token: state.gasToken,
+              items: state.items
+            })
+          });
+          const res = await resp.json();
+          if (!res || !res.ok) {
+            throw new Error(res?.error || '雲端回傳錯誤，請確認密鑰與部署權限');
+          }
+          const nowLabel = new Date().toLocaleString('zh-TW', { hour12: false });
+          state.lastCloudSync = nowLabel;
+          saveGasConfig();
+          updateGasStatusUI();
+          showSimpleToast(`已備份 ${state.items.length} 筆資料到 Google 雲端！`);
+        } catch (err) {
+          updateGasStatusUI(`備份失敗：${err.message || '無法連線'}`);
+          showSimpleToast(`雲端備份失敗：${err.message || '請檢查網址與權限'}`);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      async function restoreFromGas() {
+        if (!state.gasUrl) {
+          showSimpleToast('請先填入 GAS 備份網址並儲存');
+          return;
+        }
+        if (!/^https:\/\/script\.google\.com\//.test(state.gasUrl)) {
+          showSimpleToast('網址須為 https://script.google.com/ 開頭');
+          return;
+        }
+        const btn = document.getElementById('btn-gas-restore');
+        if (btn) btn.disabled = true;
+        updateGasStatusUI('正在從 Google 雲端讀取備份...');
+
+        try {
+          const sep = state.gasUrl.includes('?') ? '&' : '?';
+          const url = `${state.gasUrl}${sep}action=load&token=${encodeURIComponent(state.gasToken)}`;
+          const resp = await fetch(url);
+          const res = await resp.json();
+          if (!res || !res.ok || !res.data || !Array.isArray(res.data.items)) {
+            throw new Error(res?.error || '讀取雲端備份失敗');
+          }
+          const cloudItems = res.data.items;
+          const updatedAt = res.data.updatedAt ? new Date(res.data.updatedAt).toLocaleString('zh-TW', { hour12: false }) : '未知時間';
+          openConfirm(
+            '從 Google 雲端還原',
+            `雲端共有 ${cloudItems.length} 筆食材與評分紀錄（備份時間：${updatedAt}）。確定要覆蓋目前手機上的資料嗎？`,
+            () => {
+              state.items = cloudItems.map(normalizeItemCounts);
+              saveState();
+              state.lastCloudSync = new Date().toLocaleString('zh-TW', { hour12: false });
+              saveGasConfig();
+              renderAll();
+              updateGasStatusUI();
+              document.getElementById('settings-modal').classList.add('hidden');
+              showSimpleToast(`已從 Google 雲端還原 ${cloudItems.length} 筆資料！`);
+            }
+          );
+          updateGasStatusUI();
+        } catch (err) {
+          updateGasStatusUI(`還原失敗：${err.message || '無法連線'}`);
+          showSimpleToast(`還原失敗：${err.message || '請檢查密鑰或網路'}`);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      // ==================== RENDERING ====================
+      function getExpiryBadge(dateStr) {
+        const diff = daysUntil(dateStr);
+        if (diff < 0) {
+          return { text: `過期 ${Math.abs(diff)} 天`, cls: 'bg-rose-100 text-rose-700 border-rose-200', urgent: true };
+        }
+        if (diff === 0) {
+          return { text: '今天到期', cls: 'bg-rose-600 text-white border-rose-600', urgent: true };
+        }
+        if (diff <= 3) {
+          return { text: `剩 ${diff} 天`, cls: 'bg-orange-100 text-orange-800 border-orange-200', urgent: true };
+        }
+        if (diff <= 14) {
+          return { text: `剩 ${diff} 天`, cls: 'bg-amber-100 text-amber-800 border-amber-200', urgent: true };
+        }
+        return { text: `剩 ${diff} 天`, cls: 'bg-teal-50 text-teal-700 border-teal-200/80', urgent: false };
+      }
+
+      function getZoneBadge(zone) {
+        const map = {
+          '冷藏': 'bg-sky-50 text-sky-700',
+          '冷凍': 'bg-indigo-50 text-indigo-700',
+          '蔬果': 'bg-emerald-50 text-emerald-700',
+          '常溫': 'bg-orange-50 text-orange-700'
+        };
+        return map[zone] || 'bg-slate-100 text-slate-600';
+      }
+
+      function getVerdictBadge(verdict, rating) {
+        if (verdict === 'avoid' || (rating > 0 && rating <= 2)) {
+          return '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-bold">🚫 雷品不買</span>';
+        }
+        if (verdict === 'rebuy' || rating >= 4) {
+          return '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold">⭐ 必回購</span>';
+        }
+        if (verdict === 'ok' || rating === 3) {
+          return '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">😐 普通</span>';
+        }
+        return '';
+      }
+
+      function renderStarsInline(rating) {
+        if (!rating) return '';
+        return `<span class="text-amber-400 text-xs tracking-tighter">${'★'.repeat(rating)}<span class="text-slate-200">${'★'.repeat(5 - rating)}</span></span>`;
+      }
+
+      function renderHeaderStats() {
+        const active = state.items.filter(i => !i.consumed);
+        const urgent = active.filter(i => daysUntil(i.expiry) <= 14);
+        const rated = state.items.filter(i => i.rating > 0 || i.verdict);
+
+        document.getElementById('stat-urgent').textContent = urgent.length;
+        document.getElementById('stat-active').textContent = active.length;
+        document.getElementById('stat-rated').textContent = rated.length;
+      }
+
+      function renderFridgeList() {
+        const listEl = document.getElementById('fridge-list');
+        const emptyEl = document.getElementById('fridge-empty');
+        const q = state.fridgeSearch.trim().toLowerCase();
+
+        let items = state.items.filter(i => !i.consumed);
+        if (state.zoneFilter === 'urgent') {
+          items = items.filter(i => daysUntil(i.expiry) <= 14);
+        } else if (state.zoneFilter !== 'all') {
+          items = items.filter(i => i.zone === state.zoneFilter);
+        }
+
+        if (q) {
+          items = items.filter(i =>
+            (i.name || '').toLowerCase().includes(q) ||
+            (i.brand || '').toLowerCase().includes(q) ||
+            (i.review || '').toLowerCase().includes(q)
+          );
+        }
+
+        if (state.fridgeSort === 'expiry') {
+          items.sort((a, b) => daysUntil(a.expiry) - daysUntil(b.expiry));
+        } else if (state.fridgeSort === 'newest') {
+          items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        } else if (state.fridgeSort === 'rating') {
+          items.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        }
+
+        document.getElementById('fridge-count-label').textContent = `${items.length} 項`;
+
+        if (items.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = items.map(item => {
+          normalizeItemCounts(item);
+          const exp = getExpiryBadge(item.expiry);
+          const zoneCls = getZoneBadge(item.zone);
+          const verdictHtml = getVerdictBadge(item.verdict, item.rating);
+          const isMulti = item.total > 1;
+          const used = item.total - item.remaining;
+          const unitLabel = item.unit || '個';
+
+          let trackerHtml = '';
+          if (isMulti) {
+            if (item.total <= 12) {
+              const dots = Array.from({ length: item.total }, (_, idx) => {
+                const isUsed = idx < used;
+                return isUsed
+                  ? `<button type="button" data-action="restore-one" data-id="${item.id}" title="點一下加回1個" class="w-5 h-5 rounded-full bg-teal-600 text-white text-[10px] font-bold flex items-center justify-center active:scale-90 transition">✓</button>`
+                  : `<button type="button" data-action="consume-one" data-id="${item.id}" title="點一下劃掉1個" class="w-5 h-5 rounded-full border-2 border-teal-400 bg-white hover:bg-teal-50 active:scale-90 transition"></button>`;
+              }).join('');
+              trackerHtml = `
+                <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">${dots}</div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${used > 0 ? `<button type="button" data-action="restore-one" data-id="${item.id}" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold active:scale-95 transition">+1</button>` : ''}
+                    <button type="button" data-action="consume-one" data-id="${item.id}" class="px-2 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-[11px] font-bold active:scale-95 transition">-1</button>
+                  </div>
+                </div>
+              `;
+            } else {
+              const pct = Math.round((used / item.total) * 100);
+              trackerHtml = `
+                <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center gap-2">
+                  <div class="flex-1">
+                    <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full bg-teal-500 rounded-full transition-all" style="width:${pct}%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">已用 ${used} / ${item.total} ${escapeHtml(unitLabel)}</div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${used > 0 ? `<button type="button" data-action="restore-one" data-id="${item.id}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold active:scale-95 transition">+1</button>` : ''}
+                    <button type="button" data-action="consume-one" data-id="${item.id}" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold active:scale-95 transition">-1</button>
+                  </div>
+                </div>
+              `;
+            }
+          }
+
+          const leftBtnHtml = (isMulti && item.remaining > 1)
+            ? `<button type="button" data-action="consume-one" data-id="${item.id}" aria-label="劃掉1個" class="w-10 h-10 rounded-full border-2 border-teal-500 bg-teal-50 text-teal-700 hover:bg-teal-600 hover:text-white active:scale-90 transition flex items-center justify-center shrink-0 text-xs font-extrabold">-1</button>`
+            : `<button type="button" data-action="cross-off" data-id="${item.id}" aria-label="劃掉已用完" class="w-10 h-10 rounded-full border-2 border-slate-300 hover:border-teal-500 hover:bg-teal-50 active:scale-90 transition flex items-center justify-center shrink-0 text-transparent hover:text-teal-600"><i data-lucide="check" class="w-5 h-5"></i></button>`;
+
+          const qtyPillHtml = isMulti
+            ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 shrink-0">剩 ${item.remaining}/${item.total}${escapeHtml(unitLabel)}</span>`
+            : `<span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">${escapeHtml(item.qty || '1份')}</span>`;
+
+          return `
+            <div data-item-id="${item.id}" class="item-card bg-white rounded-2xl border ${exp.urgent ? 'border-rose-200/90' : 'border-slate-200/80'} p-3 shadow-sm">
+              <div class="flex items-center gap-3">
+                ${leftBtnHtml}
+                <div data-action="open-detail" data-id="${item.id}" class="flex-1 min-w-0 cursor-pointer">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.name)}</span>
+                    ${qtyPillHtml}
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${zoneCls}">${escapeHtml(item.zone)}</span>
+                    ${item.brand ? `<span class="text-[11px] text-slate-500 truncate max-w-[130px]">${escapeHtml(item.brand)}</span>` : ''}
+                    ${item.rating ? renderStarsInline(item.rating) : ''}
+                    ${verdictHtml}
+                  </div>
+                </div>
+                <div data-action="open-detail" data-id="${item.id}" class="text-right shrink-0 cursor-pointer">
+                  <div class="inline-block px-2 py-1 rounded-xl border text-[11px] font-bold ${exp.cls}">
+                    ${exp.text}
+                  </div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">${formatShortDate(item.expiry)} 到期</div>
+                </div>
+              </div>
+              ${trackerHtml}
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      function renderRatingsList() {
+        const listEl = document.getElementById('ratings-list');
+        const emptyEl = document.getElementById('ratings-empty');
+        const q = state.ratingSearch.trim().toLowerCase();
+
+        let rated = state.items.filter(i => i.rating > 0 || i.verdict);
+        if (state.ratingFilter === 'rebuy') {
+          rated = rated.filter(i => i.verdict === 'rebuy' || i.rating >= 4);
+        } else if (state.ratingFilter === 'ok') {
+          rated = rated.filter(i => i.verdict === 'ok' || (i.rating === 3 && i.verdict !== 'rebuy' && i.verdict !== 'avoid'));
+        } else if (state.ratingFilter === 'avoid') {
+          rated = rated.filter(i => i.verdict === 'avoid' || (i.rating > 0 && i.rating <= 2));
+        }
+
+        if (q) {
+          rated = rated.filter(i =>
+            (i.name || '').toLowerCase().includes(q) ||
+            (i.brand || '').toLowerCase().includes(q) ||
+            (i.review || '').toLowerCase().includes(q)
+          );
+        }
+
+        rated.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+
+        if (rated.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = rated.map(item => {
+          const isAvoid = item.verdict === 'avoid' || (item.rating > 0 && item.rating <= 2);
+          return `
+            <div data-action="open-detail" data-id="${item.id}" class="cursor-pointer bg-white rounded-2xl border ${isAvoid ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200/80'} p-3.5 shadow-sm space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900">${escapeHtml(item.name)}</span>
+                    ${getVerdictBadge(item.verdict, item.rating)}
+                  </div>
+                  ${item.brand ? `<div class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.brand)}</div>` : ''}
+                </div>
+                <div class="text-right shrink-0 flex flex-col items-end gap-1">
+                  ${renderStarsInline(item.rating)}
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] text-slate-400">${item.consumed ? '已用完' : '冰箱中'}</span>
+                    <button type="button" data-action="duplicate" data-id="${item.id}" class="px-2 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-[10px] font-semibold transition">複製新增</button>
+                  </div>
+                </div>
+              </div>
+              ${item.review ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-2.5 py-2 leading-relaxed">「${escapeHtml(item.review)}」</p>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderHistoryList() {
+        const listEl = document.getElementById('history-list');
+        const emptyEl = document.getElementById('history-empty');
+
+        const consumed = state.items
+          .filter(i => i.consumed)
+          .sort((a, b) => (b.consumedAt || '').localeCompare(a.consumedAt || ''));
+
+        if (consumed.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = consumed.map(item => `
+          <div class="bg-white/90 rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-2.5">
+            <div data-action="open-detail" data-id="${item.id}" class="flex-1 min-w-0 cursor-pointer">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-semibold text-slate-500 strike-line truncate">${escapeHtml(item.name)}</span>
+                ${getVerdictBadge(item.verdict, item.rating)}
+              </div>
+              <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
+                <span>${item.consumedAt ? `${formatShortDate(item.consumedAt)} 劃掉` : '已用完'}</span>
+                ${item.brand ? `<span>· ${escapeHtml(item.brand)}</span>` : ''}
+                ${item.rating ? renderStarsInline(item.rating) : '<span class="text-amber-600 font-medium">點此評分</span>'}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-action="restore" data-id="${item.id}" title="放回冰箱" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">
+                放回
+              </button>
+              <button type="button" data-action="rebuy" data-id="${item.id}" title="再買一次" class="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-[11px] font-semibold transition">
+                再買
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderParsedQueue() {
+        const card = document.getElementById('parsed-preview-card');
+        const list = document.getElementById('parsed-items-list');
+        const count = document.getElementById('parsed-count');
+
+        if (!state.parsedQueue.length) {
+          card.classList.add('hidden');
+          return;
+        }
+        card.classList.remove('hidden');
+        count.textContent = state.parsedQueue.length;
+
+        list.innerHTML = state.parsedQueue.map((item, idx) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-center gap-2">
+              <input type="text" data-pidx="${idx}" data-pfield="name" value="${escapeHtml(item.name)}" class="flex-1 px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg" />
+              <input type="text" data-pidx="${idx}" data-pfield="qty" value="${escapeHtml(item.qty)}" class="w-16 px-2 py-1 text-xs bg-white border border-slate-200 rounded-lg text-center" />
+              <button type="button" data-premove="${idx}" aria-label="移除此項" class="p-1 text-slate-400 hover:text-rose-600">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <select data-pidx="${idx}" data-pfield="zone" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg">
+                <option value="冷藏" ${item.zone === '冷藏' ? 'selected' : ''}>❄️ 冷藏</option>
+                <option value="冷凍" ${item.zone === '冷凍' ? 'selected' : ''}>🧊 冷凍</option>
+                <option value="蔬果" ${item.zone === '蔬果' ? 'selected' : ''}>🥬 蔬果</option>
+                <option value="常溫" ${item.zone === '常溫' ? 'selected' : ''}>🥫 常溫</option>
+              </select>
+              <input type="date" data-pidx="${idx}" data-pfield="expiry" value="${escapeHtml(item.expiry)}" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
+              <input type="text" data-pidx="${idx}" data-pfield="brand" value="${escapeHtml(item.brand)}" placeholder="品牌/備註" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
+            </div>
+          </div>
+        `).join('');
+        lucide.createIcons();
+      }
+
+      function renderAll() {
+        renderHeaderStats();
+        renderFridgeList();
+        renderRatingsList();
+        renderHistoryList();
+      }
+
+      // ==================== NAVIGATION & MODALS ====================
+      function switchTab(tab) {
+        state.activeTab = tab;
+        ['fridge', 'add', 'ratings', 'history'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.getElementById('header-stats').classList.toggle('hidden', tab !== 'fridge');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === tab;
+          btn.classList.toggle('text-teal-700', isActive);
+          btn.classList.toggle('bg-teal-50/80', isActive);
+          btn.classList.toggle('text-slate-500', !isActive);
+          const lbl = btn.querySelector('span');
+          if (lbl) {
+            lbl.classList.toggle('font-semibold', isActive);
+            lbl.classList.toggle('font-medium', !isActive);
+          }
+        });
+        renderAll();
+      }
+
+      function switchAddMode(mode) {
+        state.addMode = mode;
+        ['batch-paste', 'manual'].forEach(m => {
+          document.getElementById(`add-panel-${m}`).classList.toggle('hidden', m !== mode);
+        });
+        document.querySelectorAll('.add-mode-btn').forEach(btn => {
+          const active = btn.dataset.addMode === mode;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('text-teal-700', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('text-slate-600', !active);
+          btn.classList.toggle('font-medium', !active);
+        });
+      }
+
+      function openItemModal(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+
+        document.getElementById('e-id').value = item.id;
+        document.getElementById('e-name').value = item.name || '';
+        document.getElementById('e-brand').value = item.brand || '';
+        document.getElementById('e-qty').value = item.qty || '1份';
+        document.getElementById('e-zone').value = item.zone || '冷藏';
+        document.getElementById('e-expiry').value = item.expiry || todayStr(7);
+        updateExpiryHint('e-expiry', 'e-expiry-hint');
+        document.getElementById('e-review').value = item.review || '';
+
+        state.modalRating = item.rating || 0;
+        state.modalVerdict = item.verdict || '';
+        updateModalRatingUI();
+
+        const toggleBtn = document.getElementById('btn-toggle-consumed-modal');
+        toggleBtn.textContent = item.consumed ? '放回冰箱' : '劃掉用完';
+
+        document.getElementById('item-modal').classList.remove('hidden');
+      }
+
+      function updateModalRatingUI() {
+        document.querySelectorAll('#modal-stars [data-mstar]').forEach(btn => {
+          const v = Number(btn.dataset.mstar);
+          btn.classList.toggle('text-amber-400', v <= state.modalRating);
+          btn.classList.toggle('text-slate-300', v > state.modalRating);
+        });
+        document.querySelectorAll('.verdict-btn').forEach(btn => {
+          const v = btn.dataset.verdict;
+          const active = v === state.modalVerdict;
+          btn.classList.remove('bg-emerald-600', 'bg-amber-500', 'bg-rose-600', 'text-white', 'border-transparent', 'bg-white', 'text-slate-600', 'border-slate-200');
+          if (active) {
+            if (v === 'rebuy') btn.classList.add('bg-emerald-600', 'text-white', 'border-transparent');
+            else if (v === 'ok') btn.classList.add('bg-amber-500', 'text-white', 'border-transparent');
+            else btn.classList.add('bg-rose-600', 'text-white', 'border-transparent');
+          } else {
+            btn.classList.add('bg-white', 'text-slate-600', 'border-slate-200');
+          }
+        });
+      }
+
+      function closeItemModal() {
+        document.getElementById('item-modal').classList.add('hidden');
+      }
+
+      function duplicateItemToForm(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        normalizeItemCounts(item);
+        closeItemModal();
+        switchTab('add');
+        switchAddMode('manual');
+
+        document.getElementById('m-name').value = item.name || '';
+        document.getElementById('m-brand').value = item.brand || '';
+        const fullQty = item.total > 1 ? `${item.total}${item.unit || '個'}` : (item.qty || '1個');
+        document.getElementById('m-qty').value = fullQty;
+        document.getElementById('m-zone').value = item.zone || '冷藏';
+        document.getElementById('m-expiry').value = todayStr(defaultDaysByZone(item.zone));
+        updateExpiryHint('m-expiry', 'm-expiry-hint');
+        document.getElementById('m-note').value = item.review || '';
+
+        state.copiedRatingMeta = (item.rating || item.verdict)
+          ? { rating: item.rating || 0, verdict: item.verdict || '' }
+          : null;
+
+        document.getElementById('duplicate-banner-text').textContent = `已複製「${item.name}」，確認到期日即可加入`;
+        document.getElementById('duplicate-banner').classList.remove('hidden');
+
+        setTimeout(() => {
+          const expInput = document.getElementById('m-expiry');
+          expInput.focus();
+          expInput.select();
+        }, 60);
+      }
+
+      function crossOffItem(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        normalizeItemCounts(item);
+        const card = document.querySelector(`[data-item-id="${id}"]`);
+        if (card) card.classList.add('crossing-off');
+
+        setTimeout(() => {
+          item.remaining = 0;
+          item.consumed = true;
+          item.consumedAt = todayStr(0);
+          saveState();
+          renderAll();
+          showQuickRateToast(item);
+        }, 160);
+      }
+
+      function consumeOne(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        normalizeItemCounts(item);
+        if (item.remaining <= 1) {
+          crossOffItem(id);
+          return;
+        }
+        item.remaining -= 1;
+        item.qty = `${item.remaining}${item.unit || '個'}`;
+        saveState();
+        renderAll();
+        showSimpleToast(`已劃掉 1 ${item.unit || '個'}「${item.name}」（剩 ${item.remaining}/${item.total}）`);
+      }
+
+      function restoreOne(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        normalizeItemCounts(item);
+        if (item.remaining >= item.total) return;
+        item.remaining += 1;
+        item.qty = `${item.remaining}${item.unit || '個'}`;
+        saveState();
+        renderAll();
+        showSimpleToast(`已加回 1 ${item.unit || '個'}「${item.name}」（剩 ${item.remaining}/${item.total}）`);
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      function bindEvents() {
+        // Bottom Nav
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Header Quick Actions
+        document.getElementById('btn-quick-ai').addEventListener('click', () => {
+          switchTab('add');
+          switchAddMode('batch-paste');
+        });
+        document.getElementById('btn-empty-add').addEventListener('click', () => {
+          switchTab('add');
+        });
+
+        // Header Stat Pills
+        document.querySelectorAll('.stat-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            const f = pill.dataset.statFilter;
+            if (f === 'blacklist') {
+              switchTab('ratings');
+            } else {
+              state.zoneFilter = f === 'urgent' ? 'urgent' : 'all';
+              updateZoneChipsUI();
+              renderFridgeList();
+            }
+          });
+        });
+
+        // Fridge Search & Sort
+        document.getElementById('fridge-search').addEventListener('input', e => {
+          state.fridgeSearch = e.target.value;
+          renderFridgeList();
+        });
+        document.getElementById('fridge-sort').addEventListener('change', e => {
+          state.fridgeSort = e.target.value;
+          renderFridgeList();
+        });
+
+        // Zone Filter Chips
+        function updateZoneChipsUI() {
+          document.querySelectorAll('.zone-chip').forEach(chip => {
+            const active = chip.dataset.zone === state.zoneFilter;
+            chip.classList.toggle('bg-slate-900', active);
+            chip.classList.toggle('text-white', active);
+            chip.classList.toggle('font-semibold', active);
+            chip.classList.toggle('bg-white', !active);
+            if (chip.dataset.zone === 'urgent') {
+              chip.classList.toggle('text-rose-600', !active);
+            } else {
+              chip.classList.toggle('text-slate-600', !active);
+            }
+          });
+        }
+        document.querySelectorAll('.zone-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            state.zoneFilter = chip.dataset.zone;
+            updateZoneChipsUI();
+            renderFridgeList();
+          });
+        });
+
+        // Delegated Clicks on Fridge, Ratings, History lists
+        document.getElementById('fridge-list').addEventListener('click', e => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+          if (action === 'cross-off') crossOffItem(id);
+          else if (action === 'consume-one') consumeOne(id);
+          else if (action === 'restore-one') restoreOne(id);
+          else if (action === 'open-detail') openItemModal(id);
+        });
+
+        document.getElementById('ratings-list').addEventListener('click', e => {
+          const dup = e.target.closest('[data-action="duplicate"]');
+          if (dup) {
+            e.stopPropagation();
+            duplicateItemToForm(dup.dataset.id);
+            return;
+          }
+          const card = e.target.closest('[data-action="open-detail"]');
+          if (card) openItemModal(card.dataset.id);
+        });
+
+        document.getElementById('history-list').addEventListener('click', e => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const { action, id } = btn.dataset;
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+
+          if (action === 'open-detail') {
+            openItemModal(id);
+          } else if (action === 'restore') {
+            normalizeItemCounts(item);
+            item.consumed = false;
+            item.consumedAt = null;
+            if (item.remaining <= 0) item.remaining = 1;
+            if (item.total > 1) item.qty = `${item.remaining}${item.unit || '個'}`;
+            saveState();
+            renderAll();
+            showSimpleToast(`已將「${item.name}」放回冰箱`);
+          } else if (action === 'rebuy') {
+            normalizeItemCounts(item);
+            const copy = {
+              ...item,
+              id: uid(),
+              consumed: false,
+              consumedAt: null,
+              remaining: item.total || 1,
+              qty: item.total > 1 ? `${item.total}${item.unit || '個'}` : item.qty,
+              expiry: todayStr(defaultDaysByZone(item.zone)),
+              createdAt: Date.now()
+            };
+            state.items.unshift(copy);
+            saveState();
+            renderAll();
+            showSimpleToast(`已再次加入「${item.name}」到冰箱！`);
+          }
+        });
+
+        // Clear unrated history
+        document.getElementById('btn-clear-unrated-history').addEventListener('click', () => {
+          const count = state.items.filter(i => i.consumed && !i.rating && !i.verdict).length;
+          if (!count) {
+            showSimpleToast('沒有未評分的已用完紀錄可清除');
+            return;
+          }
+          openConfirm('清除未評分紀錄', `確定要移除 ${count} 筆沒有評分的已用完紀錄嗎？（有評分與避雷心得的都會保留）`, () => {
+            state.items = state.items.filter(i => !(i.consumed && !i.rating && !i.verdict));
+            saveState();
+            renderAll();
+            showSimpleToast(`已清除 ${count} 筆未評分紀錄`);
+          });
+        });
+
+        // Ratings Tab Search & Filters
+        document.getElementById('ratings-search').addEventListener('input', e => {
+          state.ratingSearch = e.target.value;
+          renderRatingsList();
+        });
+        document.querySelectorAll('.rfilter-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            state.ratingFilter = chip.dataset.rfilter;
+            document.querySelectorAll('.rfilter-chip').forEach(c => {
+              const active = c.dataset.rfilter === state.ratingFilter;
+              c.classList.toggle('bg-slate-900', active);
+              c.classList.toggle('text-white', active);
+              c.classList.toggle('font-semibold', active);
+              c.classList.toggle('bg-white', !active);
+            });
+            renderRatingsList();
+          });
+        });
+
+        // Add Sub-mode Switcher
+        document.querySelectorAll('.add-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchAddMode(btn.dataset.addMode));
+        });
+
+        // Copy AI Format Prompt button
+        document.getElementById('btn-copy-ai-prompt').addEventListener('click', async () => {
+          const ok = await copyText(AI_PROMPT_TEMPLATE);
+          showSimpleToast(ok ? '已複製 AI 格式指令！貼給 AI 即可產生清單' : '複製失敗，請手動選取');
+        });
+
+        // Batch Paste Mode
+        document.getElementById('btn-parse-batch').addEventListener('click', () => {
+          const txt = document.getElementById('batch-textarea').value;
+          const parsed = parseBatchText(txt);
+          if (!parsed.length) {
+            showSimpleToast('請先貼上至少一行食材');
+            return;
+          }
+          state.parsedQueue = parsed;
+          renderParsedQueue();
+          showSimpleToast(`已智慧解析 ${parsed.length} 項食材`);
+        });
+
+        document.getElementById('btn-batch-sample').addEventListener('click', () => {
+          document.getElementById('batch-textarea').value =
+            `義美無糖豆漿 | 2瓶 | 冷藏 | 6天 | 義美\n冷凍高麗菜水餃 1包 冷凍 45天\n鴻喜菇 2包 蔬果 5天\n濃郁原味優格 3杯 12/06`;
+        });
+
+        document.getElementById('btn-batch-clear').addEventListener('click', () => {
+          document.getElementById('batch-textarea').value = '';
+          state.parsedQueue = [];
+          renderParsedQueue();
+        });
+
+        // Parsed Queue Inline Editing & Commit
+        document.getElementById('parsed-items-list').addEventListener('input', e => {
+          const el = e.target;
+          if (el.dataset.pidx !== undefined && el.dataset.pfield) {
+            state.parsedQueue[Number(el.dataset.pidx)][el.dataset.pfield] = el.value;
+          }
+        });
+        document.getElementById('parsed-items-list').addEventListener('change', e => {
+          const el = e.target;
+          if (el.dataset.pidx !== undefined && el.dataset.pfield) {
+            state.parsedQueue[Number(el.dataset.pidx)][el.dataset.pfield] = el.value;
+          }
+        });
+        document.getElementById('parsed-items-list').addEventListener('click', e => {
+          const rm = e.target.closest('[data-premove]');
+          if (rm) {
+            state.parsedQueue.splice(Number(rm.dataset.premove), 1);
+            renderParsedQueue();
+          }
+        });
+
+        document.getElementById('btn-clear-parsed').addEventListener('click', () => {
+          state.parsedQueue = [];
+          renderParsedQueue();
+        });
+
+        document.getElementById('btn-commit-parsed').addEventListener('click', () => {
+          const valid = state.parsedQueue.filter(p => (p.name || '').trim());
+          if (!valid.length) return;
+          const now = Date.now();
+          valid.forEach((p, idx) => {
+            const counts = parseQtyString((p.qty || '1份').trim());
+            state.items.unshift({
+              id: uid(),
+              name: p.name.trim(),
+              brand: (p.brand || '').trim(),
+              qty: counts.qty,
+              total: counts.total,
+              remaining: counts.remaining,
+              unit: counts.unit,
+              zone: p.zone || '冷藏',
+              expiry: p.expiry || todayStr(7),
+              consumed: false,
+              consumedAt: null,
+              rating: 0,
+              verdict: '',
+              review: '',
+              createdAt: now + idx
+            });
+          });
+          saveState();
+          state.parsedQueue = [];
+          document.getElementById('batch-textarea').value = '';
+          renderParsedQueue();
+          switchTab('fridge');
+          showSimpleToast(`已批次加入 ${valid.length} 項食材到冰箱！`);
+        });
+
+        // Manual Add Form
+        document.getElementById('m-expiry').value = todayStr(7);
+        updateExpiryHint('m-expiry', 'm-expiry-hint');
+        document.getElementById('m-expiry').addEventListener('input', () => updateExpiryHint('m-expiry', 'm-expiry-hint'));
+        document.getElementById('e-expiry').addEventListener('input', () => updateExpiryHint('e-expiry', 'e-expiry-hint'));
+
+        document.querySelectorAll('.quick-days-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('m-expiry').value = todayStr(Number(btn.dataset.quickDays));
+            updateExpiryHint('m-expiry', 'm-expiry-hint');
+          });
+        });
+        document.querySelectorAll('.quick-qty-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('m-qty').value = btn.dataset.quickQty;
+          });
+        });
+
+        document.getElementById('manual-add-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const name = document.getElementById('m-name').value.trim();
+          if (!name) return;
+          const resolvedExpiry = parseFlexibleDateInput(document.getElementById('m-expiry').value);
+          if (!resolvedExpiry) {
+            showSimpleToast('到期日格式不正確，請輸入如 12/05、1205 或 7天');
+            document.getElementById('m-expiry').focus();
+            return;
+          }
+          const counts = parseQtyString(document.getElementById('m-qty').value.trim() || '1個');
+          state.items.unshift({
+            id: uid(),
+            name,
+            brand: document.getElementById('m-brand').value.trim(),
+            qty: counts.qty,
+            total: counts.total,
+            remaining: counts.remaining,
+            unit: counts.unit,
+            zone: document.getElementById('m-zone').value,
+            expiry: resolvedExpiry,
+            consumed: false,
+            consumedAt: null,
+            rating: state.copiedRatingMeta ? state.copiedRatingMeta.rating : 0,
+            verdict: state.copiedRatingMeta ? state.copiedRatingMeta.verdict : '',
+            review: document.getElementById('m-note').value.trim(),
+            createdAt: Date.now()
+          });
+          state.copiedRatingMeta = null;
+          document.getElementById('duplicate-banner').classList.add('hidden');
+          saveState();
+          e.target.reset();
+          document.getElementById('m-qty').value = '1個';
+          document.getElementById('m-expiry').value = todayStr(7);
+          updateExpiryHint('m-expiry', 'm-expiry-hint');
+          switchTab('fridge');
+          showSimpleToast(`已新增「${name}」`);
+        });
+
+        // Quick-Rate Toast Actions
+        document.getElementById('btn-toast-close').addEventListener('click', () => {
+          document.getElementById('quick-rate-toast').classList.add('hidden');
+        });
+        document.getElementById('btn-toast-undo').addEventListener('click', () => {
+          const item = state.items.find(i => i.id === state.lastCrossedItemId);
+          if (item) {
+            normalizeItemCounts(item);
+            item.consumed = false;
+            item.consumedAt = null;
+            if (item.remaining <= 0) item.remaining = 1;
+            if (item.total > 1) item.qty = `${item.remaining}${item.unit || '個'}`;
+            saveState();
+            renderAll();
+            document.getElementById('quick-rate-toast').classList.add('hidden');
+            showSimpleToast(`已復原「${item.name}」`);
+          }
+        });
+        document.getElementById('toast-stars').addEventListener('click', e => {
+          const btn = e.target.closest('[data-star]');
+          if (!btn) return;
+          const stars = Number(btn.dataset.star);
+          const item = state.items.find(i => i.id === state.lastCrossedItemId);
+          if (item) {
+            item.rating = stars;
+            item.verdict = stars >= 4 ? 'rebuy' : stars <= 2 ? 'avoid' : 'ok';
+            saveState();
+            updateToastStarsUI(stars);
+            renderAll();
+            const label = stars <= 2 ? '已標記為雷品不買 🚫' : stars >= 4 ? '已加入必回購 ⭐' : '已記錄評分';
+            showSimpleToast(`${stars} 分！${label}`);
+          }
+        });
+        document.getElementById('btn-toast-detail').addEventListener('click', () => {
+          document.getElementById('quick-rate-toast').classList.add('hidden');
+          if (state.lastCrossedItemId) openItemModal(state.lastCrossedItemId);
+        });
+
+        // Item Detail Modal
+        document.getElementById('btn-close-item-modal').addEventListener('click', closeItemModal);
+        document.getElementById('btn-duplicate-item-modal').addEventListener('click', () => {
+          const id = document.getElementById('e-id').value;
+          if (id) duplicateItemToForm(id);
+        });
+        document.getElementById('btn-clear-duplicate-banner').addEventListener('click', () => {
+          document.getElementById('duplicate-banner').classList.add('hidden');
+          state.copiedRatingMeta = null;
+        });
+        document.getElementById('item-modal').addEventListener('click', e => {
+          if (e.target.id === 'item-modal') closeItemModal();
+        });
+
+        document.getElementById('modal-stars').addEventListener('click', e => {
+          const btn = e.target.closest('[data-mstar]');
+          if (!btn) return;
+          state.modalRating = Number(btn.dataset.mstar);
+          state.modalVerdict = state.modalRating >= 4 ? 'rebuy' : state.modalRating <= 2 ? 'avoid' : 'ok';
+          updateModalRatingUI();
+        });
+
+        document.querySelectorAll('.verdict-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.modalVerdict = btn.dataset.verdict;
+            if (!state.modalRating) {
+              state.modalRating = state.modalVerdict === 'rebuy' ? 5 : state.modalVerdict === 'avoid' ? 1 : 3;
+            }
+            updateModalRatingUI();
+          });
+        });
+
+        document.getElementById('btn-clear-rating').addEventListener('click', () => {
+          state.modalRating = 0;
+          state.modalVerdict = '';
+          updateModalRatingUI();
+        });
+
+        document.getElementById('edit-item-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const id = document.getElementById('e-id').value;
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+          item.name = document.getElementById('e-name').value.trim() || item.name;
+          item.brand = document.getElementById('e-brand').value.trim();
+          const newQtyText = document.getElementById('e-qty').value.trim() || '1個';
+          if (newQtyText !== item.qty) {
+            const counts = parseQtyString(newQtyText);
+            item.qty = counts.qty;
+            item.total = Math.max(counts.total, item.total && counts.unit === item.unit && counts.total < item.total ? item.total : counts.total);
+            item.remaining = counts.remaining;
+            item.unit = counts.unit;
+          }
+          const resolvedEditExpiry = parseFlexibleDateInput(document.getElementById('e-expiry').value);
+          if (!resolvedEditExpiry) {
+            showSimpleToast('到期日格式不正確，請輸入如 12/05、1205 或 7天');
+            document.getElementById('e-expiry').focus();
+            return;
+          }
+          item.zone = document.getElementById('e-zone').value;
+          item.expiry = resolvedEditExpiry;
+          item.rating = state.modalRating;
+          item.verdict = state.modalVerdict;
+          item.review = document.getElementById('e-review').value.trim();
+          saveState();
+          closeItemModal();
+          renderAll();
+          showSimpleToast('已儲存修改');
+        });
+
+        document.getElementById('btn-toggle-consumed-modal').addEventListener('click', () => {
+          const id = document.getElementById('e-id').value;
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+          normalizeItemCounts(item);
+          item.consumed = !item.consumed;
+          item.consumedAt = item.consumed ? todayStr(0) : null;
+          if (item.consumed) item.remaining = 0;
+          else if (item.remaining <= 0) item.remaining = 1;
+          if (!item.consumed && item.total > 1) item.qty = `${item.remaining}${item.unit || '個'}`;
+          saveState();
+          closeItemModal();
+          renderAll();
+          showSimpleToast(item.consumed ? `已劃掉「${item.name}」` : `已放回「${item.name}」`);
+        });
+
+        document.getElementById('btn-delete-item').addEventListener('click', () => {
+          const id = document.getElementById('e-id').value;
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+          openConfirm('刪除食材', `確定要永久刪除「${item.name}」嗎？（連同評分紀錄也會刪除）`, () => {
+            state.items = state.items.filter(i => i.id !== id);
+            saveState();
+            closeItemModal();
+            renderAll();
+            showSimpleToast('已刪除');
+          });
+        });
+
+        // Header Quick Cloud Backup Button
+        document.getElementById('btn-header-cloud').addEventListener('click', () => {
+          if (state.gasUrl) {
+            backupToGas();
+          } else {
+            document.getElementById('input-gas-url').value = state.gasUrl || '';
+            document.getElementById('input-gas-token').value = state.gasToken || '';
+            updateGasStatusUI();
+            document.getElementById('settings-modal').classList.remove('hidden');
+            document.getElementById('gas-guide-panel').classList.remove('hidden');
+          }
+        });
+
+        // Settings Modal
+        document.getElementById('gas-code-preview').textContent = GAS_SCRIPT_TEMPLATE;
+        document.getElementById('btn-open-settings').addEventListener('click', () => {
+          document.getElementById('input-gas-url').value = state.gasUrl || '';
+          document.getElementById('input-gas-token').value = state.gasToken || '';
+          updateGasStatusUI();
+          document.getElementById('settings-modal').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-toggle-gas-guide').addEventListener('click', () => {
+          document.getElementById('gas-guide-panel').classList.toggle('hidden');
+        });
+
+        document.getElementById('btn-copy-gas-code').addEventListener('click', async () => {
+          const ok = await copyText(GAS_SCRIPT_TEMPLATE);
+          showSimpleToast(ok ? '已複製 Apps Script 程式碼！' : '複製失敗，請手動選取');
+        });
+
+        document.getElementById('btn-save-gas').addEventListener('click', () => {
+          state.gasUrl = document.getElementById('input-gas-url').value.trim();
+          state.gasToken = document.getElementById('input-gas-token').value.trim();
+          saveGasConfig();
+          updateGasStatusUI();
+          showSimpleToast(state.gasUrl ? '已儲存 Google 雲端備份設定' : '已清除雲端備份設定');
+        });
+
+        document.getElementById('btn-gas-backup').addEventListener('click', backupToGas);
+        document.getElementById('btn-gas-restore').addEventListener('click', restoreFromGas);
+        document.getElementById('btn-close-settings').addEventListener('click', () => {
+          document.getElementById('settings-modal').classList.add('hidden');
+        });
+        document.getElementById('settings-modal').addEventListener('click', e => {
+          if (e.target.id === 'settings-modal') document.getElementById('settings-modal').classList.add('hidden');
+        });
+
+
+
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), items: state.items }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `fridgemate-backup-${todayStr(0)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showSimpleToast('已下載備份檔案');
+        });
+
+        document.getElementById('btn-copy-backup').addEventListener('click', async () => {
+          const ok = await copyText(JSON.stringify({ version: 1, items: state.items }, null, 2));
+          showSimpleToast(ok ? '已複製備份 JSON 到剪貼簿' : '複製失敗');
+        });
+
+        document.getElementById('import-json-input').addEventListener('change', e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              const list = Array.isArray(parsed) ? parsed : parsed.items;
+              if (!Array.isArray(list)) throw new Error('格式不正確');
+              state.items = list;
+              saveState();
+              renderAll();
+              document.getElementById('settings-modal').classList.add('hidden');
+              showSimpleToast(`成功匯入 ${list.length} 筆資料！`);
+            } catch (err) {
+              showSimpleToast('匯入失敗：請確認是正確的 JSON 備份檔');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-reset-demo').addEventListener('click', () => {
+          openConfirm('恢復範例資料', '這會用預設範例覆蓋目前的冰箱清單，確定嗎？', () => {
+            state.items = createSampleItems();
+            saveState();
+            renderAll();
+            document.getElementById('settings-modal').classList.add('hidden');
+            showSimpleToast('已恢復範例資料');
+          });
+        });
+
+        document.getElementById('btn-wipe-all').addEventListener('click', () => {
+          openConfirm('清空所有資料', '確定要刪除全部冰箱庫存與評分紀錄嗎？建議先下載備份。', () => {
+            state.items = [];
+            saveState();
+            renderAll();
+            document.getElementById('settings-modal').classList.add('hidden');
+            showSimpleToast('已清空所有資料');
+          });
+        });
+
+        // Confirm Modal Buttons
+        document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+        document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirm();
+          if (cb) cb();
+        });
+      }
+
+      // ==================== INIT ====================
+      loadState();
+      bindEvents();
+      renderAll();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
