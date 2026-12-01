@@ -112,7 +112,7 @@
         <div class="flex items-center gap-2">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="fridge-search" type="search" placeholder="搜尋食材、品牌或備註..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+            <input id="fridge-search" type="search" placeholder="搜尋食材、標籤、品牌或備註..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
           </div>
           <select id="fridge-sort" aria-label="排序方式" class="py-2.5 pl-2.5 pr-7 text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/30">
             <option value="expiry">到期日近→遠</option>
@@ -121,14 +121,13 @@
           </select>
         </div>
 
-        <!-- Storage Zone Filter Chips -->
-        <div id="zone-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" data-zone="all" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">全部</button>
-          <button type="button" data-zone="冷藏" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 transition">❄️ 冷藏</button>
-          <button type="button" data-zone="冷凍" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 transition">🧊 冷凍</button>
-          <button type="button" data-zone="蔬果" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 transition">🥬 蔬果</button>
-          <button type="button" data-zone="常溫" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 transition">🥫 常溫</button>
-          <button type="button" data-zone="urgent" class="zone-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-rose-600 border border-rose-200 transition">⏰ 2週內到期</button>
+        <!-- Custom Tag Filter Chips -->
+        <div class="flex items-center gap-1.5">
+          <div id="tag-filters" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <button id="btn-open-tag-manager" type="button" title="管理自訂標籤" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 active:scale-95 transition">
+            <i data-lucide="tags" class="w-3.5 h-3.5"></i>
+            <span>管理</span>
+          </button>
         </div>
 
         <!-- Tip Banner -->
@@ -185,16 +184,16 @@
             <div class="rounded-xl bg-teal-50/60 border border-teal-200/70 p-3 space-y-1.5">
               <div class="flex items-center justify-between text-[11px] font-bold text-teal-900">
                 <span>格式說明（每行一項，可用 | 或空格隔開）</span>
-                <span class="text-[10px] font-medium text-teal-700">區域：冷藏/冷凍/蔬果/常溫</span>
+                <span class="text-[10px] font-medium text-teal-700">支援自訂標籤</span>
               </div>
               <div class="text-[11px] text-teal-950/90 font-mono bg-white/80 rounded-lg px-2.5 py-2 leading-relaxed space-y-0.5 border border-teal-100">
-                <div class="text-[10px] text-slate-400">品名 | 數量 | 區域 | 到期日 | 品牌備註</div>
-                <div>義美全脂鮮乳 | 1瓶 | 冷藏 | 2026-12-05 | 義美</div>
-                <div>洗選雞蛋 | 8顆 | 冷藏 | 14天 | 大成</div>
-                <div>冷凍水餃 2包 冷凍 45天</div>
-                <div>有機菠菜 2把 蔬果 4天</div>
+                <div class="text-[10px] text-slate-400">品名 | 數量 | 區域 | 到期日 | 標籤 | 品牌備註</div>
+                <div>去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞腿 | 好市多</div>
+                <div>美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛排 | 全聯</div>
+                <div>冷凍高麗菜水餃 | 1包 | 冷凍 | 60天 | 水餃 | 桂冠</div>
+                <div>洗選雞蛋 8顆 冷藏 14天 #雞蛋</div>
               </div>
-              <p class="text-[10px] text-teal-800/80">💡 數量寫數字開頭（如 <code class="bg-white/80 px-1 rounded">8顆</code>、<code class="bg-white/80 px-1 rounded">6杯</code>）會自動啟用逐個劃掉圓點！</p>
+              <p class="text-[10px] text-teal-800/80">💡 多個標籤可用逗號隔開，空格格式可用 <code class="bg-white/80 px-1 rounded">#標籤</code>；數量寫數字開頭會自動啟用逐個劃掉圓點！</p>
             </div>
 
             <textarea id="batch-textarea" rows="5" placeholder="在這裡貼上 AI 回覆的清單，或照上方範例逐行輸入..." class="w-full p-3 text-xs leading-relaxed bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"></textarea>
@@ -293,6 +292,16 @@
               <button type="button" data-quick-days="90" class="quick-days-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">+3個月</button>
             </div>
 
+            <!-- Custom Tags Picker (Manual Add) -->
+            <div class="space-y-1.5">
+              <label for="m-tag-input" class="block text-xs font-semibold text-slate-700">自訂標籤（點選或輸入新增，可多選）</label>
+              <div id="m-tags-picker" class="flex items-center gap-1.5 flex-wrap"></div>
+              <div class="flex items-center gap-1.5">
+                <input id="m-tag-input" type="text" placeholder="輸入新標籤（如：雞腿、牛排、水餃）" class="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+                <button id="btn-m-add-tag" type="button" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold transition shrink-0">+ 加入標籤</button>
+              </div>
+            </div>
+
             <div>
               <label for="m-note" class="block text-xs font-semibold text-slate-700 mb-1">備註 / 料理想法</label>
               <input id="m-note" type="text" placeholder="選填：例如開封後要三天內喝完" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
@@ -318,7 +327,7 @@
         <!-- Search & Filter -->
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="ratings-search" type="search" placeholder="查查買過沒？輸入品名或品牌..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+          <input id="ratings-search" type="search" placeholder="查查買過沒？輸入品名、標籤或品牌..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
         </div>
 
         <div id="rating-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -464,6 +473,16 @@
           </div>
         </div>
 
+        <!-- Custom Tags Picker inside Edit Modal -->
+        <div class="space-y-1.5">
+          <label for="e-tag-input" class="block text-xs font-semibold text-slate-700">自訂標籤（點選或輸入新增，可多選）</label>
+          <div id="e-tags-picker" class="flex items-center gap-1.5 flex-wrap"></div>
+          <div class="flex items-center gap-1.5">
+            <input id="e-tag-input" type="text" placeholder="輸入新標籤（如：雞腿、牛排、水餃）" class="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+            <button id="btn-e-add-tag" type="button" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold transition shrink-0">+ 加入標籤</button>
+          </div>
+        </div>
+
         <!-- Rating Section inside Modal -->
         <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -602,6 +621,37 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: MANAGE CUSTOM TAGS ==================== -->
+  <div id="tag-manager-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[85vh] overflow-y-auto shadow-2xl animate-slide-up space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="tags" class="w-4 h-4 text-teal-600"></i>
+            <span>管理自訂篩選標籤</span>
+          </h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">這些標籤會出現在上方快速篩選列與食材快選區</p>
+        </div>
+        <button id="btn-close-tag-manager" type="button" aria-label="關閉" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="tag-manager-add-form" class="flex items-center gap-2">
+        <input id="tag-manager-input" type="text" placeholder="輸入新標籤（如：雞腿、牛排、水餃）" class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition shrink-0">
+          + 新增
+        </button>
+      </form>
+
+      <div id="tag-manager-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-0.5"></div>
+
+      <div id="tag-manager-empty" class="hidden text-center py-6 text-xs text-slate-400">
+        目前還沒有自訂標籤，從上方輸入加入第一個吧！
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: IN-PAGE CONFIRM ==================== -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="w-full max-w-xs bg-white rounded-2xl p-5 shadow-2xl space-y-3 animate-slide-up">
@@ -618,6 +668,7 @@
     (() => {
       const STORAGE_KEY = 'fridgemate_v1_data';
       const GAS_CONFIG_STORAGE = 'fridgemate_v1_gas_config';
+      const DEFAULT_CUSTOM_TAGS = ['雞腿', '牛排', '水餃'];
 
       const GAS_SCRIPT_TEMPLATE = `const SECRET_TOKEN = 'my-fridge-2026'; // 請改成你自己的密碼
 const FILE_NAME = 'fridgemate-backup.json';
@@ -655,7 +706,8 @@ function doPost(e) {
     const payload = JSON.stringify({
       version: 1,
       updatedAt: new Date().toISOString(),
-      items: body.items || []
+      items: body.items || [],
+      customTags: body.customTags || []
     }, null, 2);
     const file = getBackupFile();
     if (file) {
@@ -669,13 +721,16 @@ function doPost(e) {
   }
 }`;
 
-      const AI_PROMPT_TEMPLATE = `請幫我辨識這張照片裡的所有食材或食品，並嚴格按照以下格式輸出（每行一項，不要加多餘說明或編號）：
-品名 | 數量 | 存放區域(冷藏/冷凍/蔬果/常溫) | 到期日(YYYY-MM-DD或預估天數如7天) | 品牌或備註
+      function buildAiPrompt() {
+        return `請幫我辨識這張照片裡的所有食材或食品，並嚴格按照以下格式輸出（每行一項，不要加多餘說明或編號）：
+品名 | 數量 | 存放區域(冷藏/冷凍/蔬果/常溫) | 到期日(YYYY-MM-DD或預估天數如7天) | 標籤(可多個用逗號隔開；依食材簡稱自填或留空) | 品牌或備註
 
 範例：
-義美全脂鮮乳 | 1瓶 | 冷藏 | 7天 | 義美
-冷凍高麗菜水餃 | 1包 | 冷凍 | 60天 | 桂冠
-有機青江菜 | 2把 | 蔬果 | 4天 | 全聯`;
+去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞腿 | 好市多
+美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛排 | 全聯
+冷凍高麗菜水餃 | 1包 | 冷凍 | 60天 | 水餃 | 桂冠
+義美全脂鮮乳 | 1瓶 | 冷藏 | 7天 | 鮮乳 | 義美`;
+      }
 
       // ==================== HELPERS ====================
       function todayStr(offsetDays = 0) {
@@ -729,7 +784,69 @@ function doPost(e) {
         return { total: 1, remaining: 1, unit: '', qty: s || '1份' };
       }
 
+      function cleanTag(raw) {
+        const t = String(raw || '').trim().replace(/^#+/, '').trim();
+        if (!t) return '';
+        if (/^(無|無標籤|沒有|-|--|none|n\/a|null)$/i.test(t)) return '';
+        return t;
+      }
+
+      function parseTagsInput(raw) {
+        const arr = Array.isArray(raw)
+          ? raw
+          : String(raw || '').split(/[,，、/;；\s]+/);
+        const seen = new Set();
+        const out = [];
+        for (const piece of arr) {
+          const t = cleanTag(piece);
+          if (t && !seen.has(t)) {
+            seen.add(t);
+            out.push(t);
+          }
+        }
+        return out;
+      }
+
+      function ensureCustomTags(tags) {
+        let added = false;
+        for (const raw of (tags || [])) {
+          const t = cleanTag(raw);
+          if (t && !state.customTags.includes(t)) {
+            state.customTags.push(t);
+            added = true;
+          }
+        }
+        return added;
+      }
+
+      function collectTagsFromItems(items) {
+        const out = [];
+        const seen = new Set();
+        for (const item of (items || [])) {
+          for (const t of parseTagsInput(item && item.tags)) {
+            if (!seen.has(t)) {
+              seen.add(t);
+              out.push(t);
+            }
+          }
+        }
+        return out;
+      }
+
+      function inferTagsFromName(text) {
+        const lower = String(text || '').toLowerCase();
+        if (!lower) return [];
+        const matched = [];
+        for (const tag of state.customTags) {
+          if (tag && lower.includes(tag.toLowerCase())) {
+            matched.push(tag);
+          }
+        }
+        return matched;
+      }
+
       function normalizeItemCounts(item) {
+        item.tags = parseTagsInput(item.tags || []);
         if (typeof item.total === 'number' && item.total >= 1 && typeof item.remaining === 'number') {
           item.remaining = Math.max(0, Math.min(item.total, item.remaining));
           item.unit = item.unit !== undefined ? item.unit : '';
@@ -792,58 +909,62 @@ function doPost(e) {
         return [
           {
             id: uid(),
+            name: '去骨雞腿排',
+            brand: '好市多 Kirkland',
+            qty: '4片',
+            zone: '冷凍',
+            tags: ['雞腿'],
+            expiry: todayStr(30),
+            consumed: false,
+            consumedAt: null,
+            rating: 5,
+            verdict: 'rebuy',
+            review: '氣炸180度15分鐘外酥內嫩，家裡常備必回購！',
+            createdAt: Date.now() - 500000
+          },
+          {
+            id: uid(),
+            name: '美國嫩肩牛排',
+            brand: '全聯',
+            qty: '2片',
+            zone: '冷凍',
+            tags: ['牛排'],
+            expiry: todayStr(12),
+            consumed: false,
+            consumedAt: null,
+            rating: 4,
+            verdict: 'rebuy',
+            review: '煎五分熟灑玫瑰鹽很嫩。',
+            createdAt: Date.now() - 400000
+          },
+          {
+            id: uid(),
+            name: '冷凍高麗菜水餃',
+            brand: '桂冠',
+            qty: '1包',
+            zone: '冷凍',
+            tags: ['水餃'],
+            expiry: todayStr(45),
+            consumed: false,
+            consumedAt: null,
+            rating: 5,
+            verdict: 'rebuy',
+            review: '宵夜救星，皮Q餡多。',
+            createdAt: Date.now() - 300000
+          },
+          {
+            id: uid(),
             name: '義美全脂鮮乳',
             brand: '義美 / 全聯',
             qty: '1瓶',
             zone: '冷藏',
+            tags: [],
             expiry: todayStr(2),
             consumed: false,
             consumedAt: null,
             rating: 5,
             verdict: 'rebuy',
             review: '奶香濃郁不膩，拿來泡拿鐵最順口，必回購！',
-            createdAt: Date.now() - 500000
-          },
-          {
-            id: uid(),
-            name: '洗選動福蛋',
-            brand: '大成',
-            qty: '8顆',
-            zone: '冷藏',
-            expiry: todayStr(9),
-            consumed: false,
-            consumedAt: null,
-            rating: 4,
-            verdict: 'rebuy',
-            review: '蛋黃飽滿沒腥味。',
-            createdAt: Date.now() - 400000
-          },
-          {
-            id: uid(),
-            name: '有機青江菜',
-            brand: '家樂福',
-            qty: '2把',
-            zone: '蔬果',
-            expiry: todayStr(0),
-            consumed: false,
-            consumedAt: null,
-            rating: 0,
-            verdict: '',
-            review: '',
-            createdAt: Date.now() - 300000
-          },
-          {
-            id: uid(),
-            name: '冷凍藍莓',
-            brand: '好市多 Kirkland',
-            qty: '半袋',
-            zone: '冷凍',
-            expiry: todayStr(45),
-            consumed: false,
-            consumedAt: null,
-            rating: 5,
-            verdict: 'rebuy',
-            review: '大顆又甜，配優格超方便。',
             createdAt: Date.now() - 200000
           },
           {
@@ -852,6 +973,7 @@ function doPost(e) {
             brand: '某超商自有品牌',
             qty: '1包',
             zone: '冷藏',
+            tags: [],
             expiry: todayStr(-3),
             consumed: true,
             consumedAt: todayStr(-4),
@@ -866,9 +988,10 @@ function doPost(e) {
       // ==================== STATE ====================
       let state = {
         items: [],
+        customTags: [...DEFAULT_CUSTOM_TAGS],
         activeTab: 'fridge',
         addMode: 'batch-paste',
-        zoneFilter: 'all',
+        tagFilter: 'all',
         fridgeSearch: '',
         fridgeSort: 'expiry',
         ratingFilter: 'all',
@@ -880,6 +1003,8 @@ function doPost(e) {
         lastCrossedItemId: null,
         modalRating: 0,
         modalVerdict: '',
+        modalTags: [],
+        manualTags: [],
         copiedRatingMeta: null
       };
 
@@ -891,8 +1016,15 @@ function doPost(e) {
         const saved = safeReadStorage(STORAGE_KEY, null);
         if (saved && Array.isArray(saved.items)) {
           state.items = saved.items.map(normalizeItemCounts);
+          if (Array.isArray(saved.customTags)) {
+            state.customTags = parseTagsInput(saved.customTags);
+          } else {
+            state.customTags = parseTagsInput([...DEFAULT_CUSTOM_TAGS, ...collectTagsFromItems(state.items)]);
+            saveState();
+          }
         } else {
           state.items = createSampleItems().map(normalizeItemCounts);
+          state.customTags = [...DEFAULT_CUSTOM_TAGS];
           saveState();
         }
         const gasCfg = safeReadStorage(GAS_CONFIG_STORAGE, null);
@@ -904,7 +1036,7 @@ function doPost(e) {
       }
 
       function saveState() {
-        safeWriteStorage(STORAGE_KEY, { version: 1, items: state.items });
+        safeWriteStorage(STORAGE_KEY, { version: 1, items: state.items, customTags: state.customTags });
       }
 
       // ==================== TOASTS & CONFIRM ====================
@@ -1081,17 +1213,23 @@ function doPost(e) {
               return arr
                 .filter(x => x && (x.name || x.品名))
                 .map(x => {
+                  const name = String(x.name || x.品名).trim();
                   const zone = ['冷藏', '冷凍', '蔬果', '常溫'].includes(x.zone || x.區域)
                     ? (x.zone || x.區域)
-                    : inferZone((x.name || x.品名 || '') + (x.zone || ''));
+                    : inferZone(name + (x.zone || ''));
                   const rawExp = String(x.expiry || x.到期日 || '');
                   const expiry = parseExpiryToken(rawExp) || todayStr(Number(x.days) || defaultDaysByZone(zone));
+                  const rawTags = x.tags !== undefined ? x.tags : (x.tag !== undefined ? x.tag : x.標籤);
+                  let tags = parseTagsInput(rawTags || []);
+                  if (!tags.length) tags = inferTagsFromName(name);
                   return {
                     tempId: uid(),
-                    name: String(x.name || x.品名).trim(),
+                    name,
                     qty: String(x.qty || x.數量 || '1份').trim(),
                     zone,
                     expiry,
+                    tags,
+                    tagsText: tags.join('、'),
                     brand: String(x.brand || x.品牌 || x.note || x.備註 || '').trim()
                   };
                 });
@@ -1103,51 +1241,82 @@ function doPost(e) {
         const lines = trimmed
           .split(/\r?\n/)
           .map(l => l.replace(/^[\s\-*•\d.)、]+/, '').trim())
-          .filter(l => l.length > 0 && !/^品名\s*[|,，\t]/.test(l));
+          .filter(l => l.length > 0 && !/^\|?\s*品名\s*[|,，\t]/.test(l) && !/^\|?[\s\-:|]+\|?$/.test(l));
 
         const results = [];
         for (const line of lines) {
           let parts = [];
+          let isStrictDelimited = false;
           if (line.includes('|')) {
-            parts = line.split('|').map(s => s.trim()).filter(Boolean);
+            const stripped = line.replace(/^\|/, '').replace(/\|$/, '');
+            parts = stripped.split('|').map(s => s.trim());
+            isStrictDelimited = true;
           } else if (line.includes('\t')) {
-            parts = line.split('\t').map(s => s.trim()).filter(Boolean);
+            parts = line.split('\t').map(s => s.trim());
+            isStrictDelimited = true;
           } else if (line.includes('，') || line.includes(',')) {
-            parts = line.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+            parts = line.split(/[,，]/).map(s => s.trim());
           }
 
           if (parts.length >= 2) {
-            const name = parts[0];
+            const name = (parts[0] || '').trim();
+            if (!name) continue;
             let qty = '1份';
             let zone = '';
             let expiry = null;
-            let brand = '';
+            const extras = [];
 
             for (let i = 1; i < parts.length; i++) {
               const p = parts[i];
-              if (['冷藏', '冷凍', '蔬果', '常溫'].includes(p)) {
+              if (['冷藏', '冷凍', '蔬果', '常溫'].includes(p) && !zone) {
                 zone = p;
               } else if (!expiry && parseExpiryToken(p)) {
                 expiry = parseExpiryToken(p);
               } else if (qty === '1份' && /^\d/.test(p)) {
                 qty = p;
-              } else if (!brand) {
-                brand = p;
+              } else if (isStrictDelimited || p) {
+                extras.push(p);
               }
             }
+
+            let tags = [];
+            let brand = '';
+            if (extras.length >= 2) {
+              tags = parseTagsInput(extras[0]);
+              brand = extras.slice(1).filter(Boolean).join(' / ');
+            } else if (extras.length === 1) {
+              const single = extras[0];
+              if (single) {
+                const candidateTags = parseTagsInput(single);
+                const looksLikeTags =
+                  single.startsWith('#') ||
+                  /[,，、/]/.test(single) ||
+                  candidateTags.some(t => state.customTags.includes(t));
+                if (looksLikeTags) {
+                  tags = candidateTags;
+                } else {
+                  brand = single;
+                }
+              }
+            }
+
+            if (!tags.length) tags = inferTagsFromName(name);
             if (!zone) zone = inferZone(line);
             if (!expiry) expiry = todayStr(defaultDaysByZone(zone));
-            results.push({ tempId: uid(), name, qty, zone, expiry, brand });
+            results.push({ tempId: uid(), name, qty, zone, expiry, tags, tagsText: tags.join('、'), brand });
           } else {
-            // Free-form natural language line: e.g. "洗選雞蛋 1盒 12/15 全聯"
+            // Free-form natural language line: e.g. "去骨雞腿排 4片 冷凍 60天 #雞腿"
             const tokens = line.split(/\s+/);
             const nameTokens = [];
+            const explicitTags = [];
             let qty = '1份';
             let zone = '';
             let expiry = null;
 
             for (const tok of tokens) {
-              if (['冷藏', '冷凍', '蔬果', '常溫'].includes(tok)) {
+              if (tok.startsWith('#') && tok.length > 1) {
+                explicitTags.push(...parseTagsInput(tok));
+              } else if (['冷藏', '冷凍', '蔬果', '常溫'].includes(tok)) {
                 zone = tok;
               } else if (!expiry && parseExpiryToken(tok)) {
                 expiry = parseExpiryToken(tok);
@@ -1158,9 +1327,10 @@ function doPost(e) {
               }
             }
             const name = nameTokens.join(' ').trim() || line;
+            const tags = explicitTags.length ? parseTagsInput(explicitTags) : inferTagsFromName(name);
             if (!zone) zone = inferZone(line);
             if (!expiry) expiry = todayStr(defaultDaysByZone(zone));
-            results.push({ tempId: uid(), name, qty, zone, expiry, brand: '' });
+            results.push({ tempId: uid(), name, qty, zone, expiry, tags, tagsText: tags.join('、'), brand: '' });
           }
         }
         return results;
@@ -1217,7 +1387,8 @@ function doPost(e) {
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               token: state.gasToken,
-              items: state.items
+              items: state.items,
+              customTags: state.customTags
             })
           });
           const res = await resp.json();
@@ -1259,12 +1430,21 @@ function doPost(e) {
             throw new Error(res?.error || '讀取雲端備份失敗');
           }
           const cloudItems = res.data.items;
+          const cloudTags = Array.isArray(res.data.customTags) ? res.data.customTags : null;
           const updatedAt = res.data.updatedAt ? new Date(res.data.updatedAt).toLocaleString('zh-TW', { hour12: false }) : '未知時間';
           openConfirm(
             '從 Google 雲端還原',
             `雲端共有 ${cloudItems.length} 筆食材與評分紀錄（備份時間：${updatedAt}）。確定要覆蓋目前手機上的資料嗎？`,
             () => {
               state.items = cloudItems.map(normalizeItemCounts);
+              if (cloudTags) {
+                state.customTags = parseTagsInput(cloudTags);
+              } else {
+                state.customTags = parseTagsInput([...state.customTags, ...collectTagsFromItems(state.items)]);
+              }
+              if (state.tagFilter !== 'all' && state.tagFilter !== 'urgent' && !state.customTags.includes(state.tagFilter)) {
+                state.tagFilter = 'all';
+              }
               saveState();
               state.lastCloudSync = new Date().toLocaleString('zh-TW', { hour12: false });
               saveGasConfig();
@@ -1329,6 +1509,95 @@ function doPost(e) {
         return `<span class="text-amber-400 text-xs tracking-tighter">${'★'.repeat(rating)}<span class="text-slate-200">${'★'.repeat(5 - rating)}</span></span>`;
       }
 
+      function renderTagChipsInline(tags) {
+        const list = parseTagsInput(tags || []);
+        if (!list.length) return '';
+        return list.map(t => `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/70">#${escapeHtml(t)}</span>`).join('');
+      }
+
+      function renderTagFilterChips() {
+        const container = document.getElementById('tag-filters');
+        if (!container) return;
+        const activeItems = state.items.filter(i => !i.consumed);
+        const tagCounts = new Map();
+        for (const item of activeItems) {
+          for (const t of parseTagsInput(item.tags || [])) {
+            tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+          }
+        }
+        if (state.tagFilter !== 'all' && state.tagFilter !== 'urgent' && !state.customTags.includes(state.tagFilter)) {
+          state.tagFilter = 'all';
+        }
+
+        const chips = [];
+        const allActive = state.tagFilter === 'all';
+        chips.push(
+          `<button type="button" data-tag="all" class="tag-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${allActive ? 'font-semibold bg-slate-900 text-white' : 'font-medium bg-white text-slate-600 border border-slate-200 hover:border-teal-300'}">全部</button>`
+        );
+
+        for (const tag of state.customTags) {
+          const active = state.tagFilter === tag;
+          const cnt = tagCounts.get(tag) || 0;
+          chips.push(
+            `<button type="button" data-tag="${escapeHtml(tag)}" class="tag-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${active ? 'font-semibold bg-slate-900 text-white' : 'font-medium bg-white text-slate-700 border border-slate-200 hover:border-teal-300'}">#${escapeHtml(tag)}${cnt > 0 ? `<span class="ml-1 text-[10px] ${active ? 'text-teal-300' : 'text-slate-400'}">${cnt}</span>` : ''}</button>`
+          );
+        }
+
+        const urgentActive = state.tagFilter === 'urgent';
+        chips.push(
+          `<button type="button" data-tag="urgent" class="tag-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${urgentActive ? 'font-semibold bg-rose-600 text-white border border-rose-600' : 'font-medium bg-white text-rose-600 border border-rose-200 hover:bg-rose-50'}">⏰ 2週內到期</button>`
+        );
+
+        container.innerHTML = chips.join('');
+      }
+
+      function renderTagPicker(containerId, selectedTags, scope) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const selectedSet = new Set(parseTagsInput(selectedTags || []));
+        const allTags = parseTagsInput([...state.customTags, ...selectedSet]);
+        if (!allTags.length) {
+          el.innerHTML = '<span class="text-[11px] text-slate-400">尚未建立標籤，可直接從下方輸入新增</span>';
+          return;
+        }
+        el.innerHTML = allTags.map(tag => {
+          const active = selectedSet.has(tag);
+          return `<button type="button" data-picker-scope="${scope}" data-picker-tag="${escapeHtml(tag)}" class="px-2.5 py-1 rounded-full text-xs border transition active:scale-95 ${active ? 'bg-teal-600 text-white border-teal-600 font-semibold shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-teal-50 hover:text-teal-700 font-medium'}">${active ? '✓ ' : '#'}${escapeHtml(tag)}</button>`;
+        }).join('');
+      }
+
+      function renderTagManagerModal() {
+        const listEl = document.getElementById('tag-manager-list');
+        const emptyEl = document.getElementById('tag-manager-empty');
+        if (!listEl || !emptyEl) return;
+
+        if (!state.customTags.length) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        const activeItems = state.items.filter(i => !i.consumed);
+        listEl.innerHTML = state.customTags.map((tag, idx) => {
+          const activeCount = activeItems.filter(i => (i.tags || []).includes(tag)).length;
+          const totalCount = state.items.filter(i => (i.tags || []).includes(tag)).length;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="min-w-0 flex items-center gap-2">
+                <span class="text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded-lg truncate">#${escapeHtml(tag)}</span>
+                <span class="text-[11px] text-slate-400 shrink-0">${activeCount} 項庫存${totalCount > activeCount ? ` · 共 ${totalCount} 筆` : ''}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-tm-action="up" data-tm-idx="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="上移" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 flex items-center justify-center text-xs font-bold">↑</button>
+                <button type="button" data-tm-action="down" data-tm-idx="${idx}" ${idx === state.customTags.length - 1 ? 'disabled' : ''} aria-label="下移" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 flex items-center justify-center text-xs font-bold">↓</button>
+                <button type="button" data-tm-action="delete" data-tm-tag="${escapeHtml(tag)}" aria-label="刪除標籤" class="w-7 h-7 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 flex items-center justify-center text-xs font-bold">×</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
       function renderHeaderStats() {
         const active = state.items.filter(i => !i.consumed);
         const urgent = active.filter(i => daysUntil(i.expiry) <= 14);
@@ -1345,17 +1614,18 @@ function doPost(e) {
         const q = state.fridgeSearch.trim().toLowerCase();
 
         let items = state.items.filter(i => !i.consumed);
-        if (state.zoneFilter === 'urgent') {
+        if (state.tagFilter === 'urgent') {
           items = items.filter(i => daysUntil(i.expiry) <= 14);
-        } else if (state.zoneFilter !== 'all') {
-          items = items.filter(i => i.zone === state.zoneFilter);
+        } else if (state.tagFilter !== 'all') {
+          items = items.filter(i => Array.isArray(i.tags) && i.tags.includes(state.tagFilter));
         }
 
         if (q) {
           items = items.filter(i =>
             (i.name || '').toLowerCase().includes(q) ||
             (i.brand || '').toLowerCase().includes(q) ||
-            (i.review || '').toLowerCase().includes(q)
+            (i.review || '').toLowerCase().includes(q) ||
+            (i.tags || []).some(t => t.toLowerCase().includes(q))
           );
         }
 
@@ -1441,6 +1711,7 @@ function doPost(e) {
                   </div>
                   <div class="flex items-center gap-1.5 flex-wrap mt-1">
                     <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${zoneCls}">${escapeHtml(item.zone)}</span>
+                    ${renderTagChipsInline(item.tags)}
                     ${item.brand ? `<span class="text-[11px] text-slate-500 truncate max-w-[130px]">${escapeHtml(item.brand)}</span>` : ''}
                     ${item.rating ? renderStarsInline(item.rating) : ''}
                     ${verdictHtml}
@@ -1478,7 +1749,8 @@ function doPost(e) {
           rated = rated.filter(i =>
             (i.name || '').toLowerCase().includes(q) ||
             (i.brand || '').toLowerCase().includes(q) ||
-            (i.review || '').toLowerCase().includes(q)
+            (i.review || '').toLowerCase().includes(q) ||
+            (i.tags || []).some(t => t.toLowerCase().includes(q))
           );
         }
 
@@ -1499,6 +1771,7 @@ function doPost(e) {
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm font-bold text-slate-900">${escapeHtml(item.name)}</span>
+                    ${renderTagChipsInline(item.tags)}
                     ${getVerdictBadge(item.verdict, item.rating)}
                   </div>
                   ${item.brand ? `<div class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.brand)}</div>` : ''}
@@ -1537,6 +1810,7 @@ function doPost(e) {
             <div data-action="open-detail" data-id="${item.id}" class="flex-1 min-w-0 cursor-pointer">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-semibold text-slate-500 strike-line truncate">${escapeHtml(item.name)}</span>
+                ${renderTagChipsInline(item.tags)}
                 ${getVerdictBadge(item.verdict, item.rating)}
               </div>
               <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
@@ -1569,7 +1843,13 @@ function doPost(e) {
         card.classList.remove('hidden');
         count.textContent = state.parsedQueue.length;
 
-        list.innerHTML = state.parsedQueue.map((item, idx) => `
+        list.innerHTML = state.parsedQueue.map((item, idx) => {
+          const currentTags = parseTagsInput(item.tagsText !== undefined ? item.tagsText : item.tags);
+          const quickTagBtns = state.customTags.map(t => {
+            const active = currentTags.includes(t);
+            return `<button type="button" data-ptoggle-idx="${idx}" data-ptoggle-tag="${escapeHtml(t)}" class="px-2 py-0.5 rounded-full text-[10px] border transition ${active ? 'bg-teal-600 text-white border-teal-600 font-semibold' : 'bg-white text-slate-500 border-slate-200 hover:border-teal-300'}">${active ? '✓ ' : '#'}${escapeHtml(t)}</button>`;
+          }).join('');
+          return `
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
             <div class="flex items-center gap-2">
               <input type="text" data-pidx="${idx}" data-pfield="name" value="${escapeHtml(item.name)}" class="flex-1 px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg" />
@@ -1588,16 +1868,26 @@ function doPost(e) {
               <input type="date" data-pidx="${idx}" data-pfield="expiry" value="${escapeHtml(item.expiry)}" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
               <input type="text" data-pidx="${idx}" data-pfield="brand" value="${escapeHtml(item.brand)}" placeholder="品牌/備註" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
             </div>
+            <div class="space-y-1">
+              <input type="text" data-pidx="${idx}" data-pfield="tagsText" value="${escapeHtml(item.tagsText !== undefined ? item.tagsText : currentTags.join('、'))}" placeholder="標籤（如：雞腿、水餃，可多個用逗號隔開）" class="w-full px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
+              ${quickTagBtns ? `<div class="flex items-center gap-1 flex-wrap">${quickTagBtns}</div>` : ''}
+            </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
         lucide.createIcons();
       }
 
       function renderAll() {
         renderHeaderStats();
+        renderTagFilterChips();
         renderFridgeList();
         renderRatingsList();
         renderHistoryList();
+        renderTagPicker('m-tags-picker', state.manualTags, 'manual');
+        if (!document.getElementById('tag-manager-modal').classList.contains('hidden')) {
+          renderTagManagerModal();
+        }
       }
 
       // ==================== NAVIGATION & MODALS ====================
@@ -1650,6 +1940,10 @@ function doPost(e) {
         document.getElementById('e-expiry').value = item.expiry || todayStr(7);
         updateExpiryHint('e-expiry', 'e-expiry-hint');
         document.getElementById('e-review').value = item.review || '';
+        document.getElementById('e-tag-input').value = '';
+
+        state.modalTags = parseTagsInput(item.tags || []);
+        renderTagPicker('e-tags-picker', state.modalTags, 'modal');
 
         state.modalRating = item.rating || 0;
         state.modalVerdict = item.verdict || '';
@@ -1701,6 +1995,9 @@ function doPost(e) {
         document.getElementById('m-expiry').value = todayStr(defaultDaysByZone(item.zone));
         updateExpiryHint('m-expiry', 'm-expiry-hint');
         document.getElementById('m-note').value = item.review || '';
+        document.getElementById('m-tag-input').value = '';
+        state.manualTags = parseTagsInput(item.tags || []);
+        renderTagPicker('m-tags-picker', state.manualTags, 'manual');
 
         state.copiedRatingMeta = (item.rating || item.verdict)
           ? { rating: item.rating || 0, verdict: item.verdict || '' }
@@ -1783,8 +2080,8 @@ function doPost(e) {
             if (f === 'blacklist') {
               switchTab('ratings');
             } else {
-              state.zoneFilter = f === 'urgent' ? 'urgent' : 'all';
-              updateZoneChipsUI();
+              state.tagFilter = f === 'urgent' ? 'urgent' : 'all';
+              renderTagFilterChips();
               renderFridgeList();
             }
           });
@@ -1800,27 +2097,86 @@ function doPost(e) {
           renderFridgeList();
         });
 
-        // Zone Filter Chips
-        function updateZoneChipsUI() {
-          document.querySelectorAll('.zone-chip').forEach(chip => {
-            const active = chip.dataset.zone === state.zoneFilter;
-            chip.classList.toggle('bg-slate-900', active);
-            chip.classList.toggle('text-white', active);
-            chip.classList.toggle('font-semibold', active);
-            chip.classList.toggle('bg-white', !active);
-            if (chip.dataset.zone === 'urgent') {
-              chip.classList.toggle('text-rose-600', !active);
-            } else {
-              chip.classList.toggle('text-slate-600', !active);
-            }
-          });
+        // Custom Tag Filter Chips (Delegated)
+        document.getElementById('tag-filters').addEventListener('click', e => {
+          const chip = e.target.closest('[data-tag]');
+          if (!chip) return;
+          state.tagFilter = chip.dataset.tag;
+          renderTagFilterChips();
+          renderFridgeList();
+        });
+
+        // Tag Manager Modal
+        function openTagManagerModal() {
+          document.getElementById('tag-manager-input').value = '';
+          renderTagManagerModal();
+          document.getElementById('tag-manager-modal').classList.remove('hidden');
+          lucide.createIcons();
         }
-        document.querySelectorAll('.zone-chip').forEach(chip => {
-          chip.addEventListener('click', () => {
-            state.zoneFilter = chip.dataset.zone;
-            updateZoneChipsUI();
-            renderFridgeList();
-          });
+        function closeTagManagerModal() {
+          document.getElementById('tag-manager-modal').classList.add('hidden');
+        }
+        document.getElementById('btn-open-tag-manager').addEventListener('click', openTagManagerModal);
+        document.getElementById('btn-close-tag-manager').addEventListener('click', closeTagManagerModal);
+        document.getElementById('tag-manager-modal').addEventListener('click', e => {
+          if (e.target.id === 'tag-manager-modal') closeTagManagerModal();
+        });
+
+        document.getElementById('tag-manager-add-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const input = document.getElementById('tag-manager-input');
+          const newTags = parseTagsInput(input.value);
+          if (!newTags.length) {
+            showSimpleToast('請輸入有效的標籤名稱');
+            return;
+          }
+          const added = newTags.filter(t => !state.customTags.includes(t));
+          if (!added.length) {
+            showSimpleToast('這個標籤已經存在了');
+            input.value = '';
+            return;
+          }
+          state.customTags.push(...added);
+          saveState();
+          input.value = '';
+          renderAll();
+          showSimpleToast(`已新增標籤：${added.map(t => '#' + t).join(' ')}`);
+        });
+
+        document.getElementById('tag-manager-list').addEventListener('click', e => {
+          const btn = e.target.closest('[data-tm-action]');
+          if (!btn) return;
+          const action = btn.dataset.tmAction;
+          if (action === 'up' || action === 'down') {
+            const idx = Number(btn.dataset.tmIdx);
+            const targetIdx = action === 'up' ? idx - 1 : idx + 1;
+            if (targetIdx < 0 || targetIdx >= state.customTags.length) return;
+            const tmp = state.customTags[idx];
+            state.customTags[idx] = state.customTags[targetIdx];
+            state.customTags[targetIdx] = tmp;
+            saveState();
+            renderAll();
+          } else if (action === 'delete') {
+            const tag = btn.dataset.tmTag;
+            const usedCount = state.items.filter(i => (i.tags || []).includes(tag)).length;
+            const doRemove = () => {
+              state.customTags = state.customTags.filter(t => t !== tag);
+              state.items.forEach(i => {
+                if (Array.isArray(i.tags)) i.tags = i.tags.filter(t => t !== tag);
+              });
+              state.manualTags = state.manualTags.filter(t => t !== tag);
+              state.modalTags = state.modalTags.filter(t => t !== tag);
+              if (state.tagFilter === tag) state.tagFilter = 'all';
+              saveState();
+              renderAll();
+              showSimpleToast(`已刪除標籤 #${tag}`);
+            };
+            if (usedCount > 0) {
+              openConfirm('刪除標籤', `目前有 ${usedCount} 筆食材帶有 #${tag}，確定要從快速篩選列與這些食材上移除此標籤嗎？`, doRemove);
+            } else {
+              doRemove();
+            }
+          }
         });
 
         // Delegated Clicks on Fridge, Ratings, History lists
@@ -1869,6 +2225,7 @@ function doPost(e) {
             const copy = {
               ...item,
               id: uid(),
+              tags: [...(item.tags || [])],
               consumed: false,
               consumedAt: null,
               remaining: item.total || 1,
@@ -1924,7 +2281,7 @@ function doPost(e) {
 
         // Copy AI Format Prompt button
         document.getElementById('btn-copy-ai-prompt').addEventListener('click', async () => {
-          const ok = await copyText(AI_PROMPT_TEMPLATE);
+          const ok = await copyText(buildAiPrompt());
           showSimpleToast(ok ? '已複製 AI 格式指令！貼給 AI 即可產生清單' : '複製失敗，請手動選取');
         });
 
@@ -1943,7 +2300,7 @@ function doPost(e) {
 
         document.getElementById('btn-batch-sample').addEventListener('click', () => {
           document.getElementById('batch-textarea').value =
-            `義美無糖豆漿 | 2瓶 | 冷藏 | 6天 | 義美\n冷凍高麗菜水餃 1包 冷凍 45天\n鴻喜菇 2包 蔬果 5天\n濃郁原味優格 3杯 12/06`;
+            `去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞腿 | 好市多\n美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛排 | 全聯\n冷凍高麗菜水餃 | 1包 | 冷凍 | 60天 | 水餃 | 桂冠\n洗選雞蛋 8顆 冷藏 14天 #雞蛋`;
         });
 
         document.getElementById('btn-batch-clear').addEventListener('click', () => {
@@ -1956,19 +2313,44 @@ function doPost(e) {
         document.getElementById('parsed-items-list').addEventListener('input', e => {
           const el = e.target;
           if (el.dataset.pidx !== undefined && el.dataset.pfield) {
-            state.parsedQueue[Number(el.dataset.pidx)][el.dataset.pfield] = el.value;
+            const target = state.parsedQueue[Number(el.dataset.pidx)];
+            target[el.dataset.pfield] = el.value;
+            if (el.dataset.pfield === 'tagsText') {
+              target.tags = parseTagsInput(el.value);
+            }
           }
         });
         document.getElementById('parsed-items-list').addEventListener('change', e => {
           const el = e.target;
           if (el.dataset.pidx !== undefined && el.dataset.pfield) {
-            state.parsedQueue[Number(el.dataset.pidx)][el.dataset.pfield] = el.value;
+            const target = state.parsedQueue[Number(el.dataset.pidx)];
+            target[el.dataset.pfield] = el.value;
+            if (el.dataset.pfield === 'tagsText') {
+              target.tags = parseTagsInput(el.value);
+              renderParsedQueue();
+            }
           }
         });
         document.getElementById('parsed-items-list').addEventListener('click', e => {
           const rm = e.target.closest('[data-premove]');
           if (rm) {
             state.parsedQueue.splice(Number(rm.dataset.premove), 1);
+            renderParsedQueue();
+            return;
+          }
+          const tagBtn = e.target.closest('[data-ptoggle-tag]');
+          if (tagBtn) {
+            const idx = Number(tagBtn.dataset.ptoggleIdx);
+            const tag = tagBtn.dataset.ptoggleTag;
+            const target = state.parsedQueue[idx];
+            if (!target) return;
+            const cur = parseTagsInput(target.tagsText !== undefined ? target.tagsText : target.tags);
+            if (cur.includes(tag)) {
+              target.tags = cur.filter(t => t !== tag);
+            } else {
+              target.tags = [...cur, tag];
+            }
+            target.tagsText = target.tags.join('、');
             renderParsedQueue();
           }
         });
@@ -1984,6 +2366,8 @@ function doPost(e) {
           const now = Date.now();
           valid.forEach((p, idx) => {
             const counts = parseQtyString((p.qty || '1份').trim());
+            const tags = parseTagsInput(p.tagsText !== undefined ? p.tagsText : p.tags);
+            ensureCustomTags(tags);
             state.items.unshift({
               id: uid(),
               name: p.name.trim(),
@@ -1993,6 +2377,7 @@ function doPost(e) {
               remaining: counts.remaining,
               unit: counts.unit,
               zone: p.zone || '冷藏',
+              tags,
               expiry: p.expiry || todayStr(7),
               consumed: false,
               consumedAt: null,
@@ -2028,6 +2413,68 @@ function doPost(e) {
           });
         });
 
+        // Manual & Modal Tag Pickers
+        function addTagFromInput(inputId, listKey, pickerId, scope) {
+          const input = document.getElementById(inputId);
+          const newTags = parseTagsInput(input.value);
+          if (!newTags.length) return false;
+          const addedGlobal = ensureCustomTags(newTags);
+          state[listKey] = parseTagsInput([...state[listKey], ...newTags]);
+          input.value = '';
+          if (addedGlobal) {
+            saveState();
+            renderTagFilterChips();
+          }
+          renderTagPicker(pickerId, state[listKey], scope);
+          return true;
+        }
+
+        document.getElementById('m-tags-picker').addEventListener('click', e => {
+          const btn = e.target.closest('[data-picker-tag]');
+          if (!btn) return;
+          const tag = btn.dataset.pickerTag;
+          if (state.manualTags.includes(tag)) {
+            state.manualTags = state.manualTags.filter(t => t !== tag);
+          } else {
+            state.manualTags = [...state.manualTags, tag];
+          }
+          renderTagPicker('m-tags-picker', state.manualTags, 'manual');
+        });
+        document.getElementById('btn-m-add-tag').addEventListener('click', () => {
+          if (addTagFromInput('m-tag-input', 'manualTags', 'm-tags-picker', 'manual')) {
+            showSimpleToast('已加入標籤');
+          }
+        });
+        document.getElementById('m-tag-input').addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addTagFromInput('m-tag-input', 'manualTags', 'm-tags-picker', 'manual');
+          }
+        });
+
+        document.getElementById('e-tags-picker').addEventListener('click', e => {
+          const btn = e.target.closest('[data-picker-tag]');
+          if (!btn) return;
+          const tag = btn.dataset.pickerTag;
+          if (state.modalTags.includes(tag)) {
+            state.modalTags = state.modalTags.filter(t => t !== tag);
+          } else {
+            state.modalTags = [...state.modalTags, tag];
+          }
+          renderTagPicker('e-tags-picker', state.modalTags, 'modal');
+        });
+        document.getElementById('btn-e-add-tag').addEventListener('click', () => {
+          if (addTagFromInput('e-tag-input', 'modalTags', 'e-tags-picker', 'modal')) {
+            showSimpleToast('已加入標籤');
+          }
+        });
+        document.getElementById('e-tag-input').addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addTagFromInput('e-tag-input', 'modalTags', 'e-tags-picker', 'modal');
+          }
+        });
+
         document.getElementById('manual-add-form').addEventListener('submit', e => {
           e.preventDefault();
           const name = document.getElementById('m-name').value.trim();
@@ -2038,6 +2485,9 @@ function doPost(e) {
             document.getElementById('m-expiry').focus();
             return;
           }
+          const extraManualTags = parseTagsInput(document.getElementById('m-tag-input').value);
+          const finalTags = parseTagsInput([...state.manualTags, ...extraManualTags]);
+          ensureCustomTags(finalTags);
           const counts = parseQtyString(document.getElementById('m-qty').value.trim() || '1個');
           state.items.unshift({
             id: uid(),
@@ -2048,6 +2498,7 @@ function doPost(e) {
             remaining: counts.remaining,
             unit: counts.unit,
             zone: document.getElementById('m-zone').value,
+            tags: finalTags,
             expiry: resolvedExpiry,
             consumed: false,
             consumedAt: null,
@@ -2057,12 +2508,14 @@ function doPost(e) {
             createdAt: Date.now()
           });
           state.copiedRatingMeta = null;
+          state.manualTags = [];
           document.getElementById('duplicate-banner').classList.add('hidden');
           saveState();
           e.target.reset();
           document.getElementById('m-qty').value = '1個';
           document.getElementById('m-expiry').value = todayStr(7);
           updateExpiryHint('m-expiry', 'm-expiry-hint');
+          renderTagPicker('m-tags-picker', state.manualTags, 'manual');
           switchTab('fridge');
           showSimpleToast(`已新增「${name}」`);
         });
@@ -2166,6 +2619,9 @@ function doPost(e) {
           }
           item.zone = document.getElementById('e-zone').value;
           item.expiry = resolvedEditExpiry;
+          const extraModalTags = parseTagsInput(document.getElementById('e-tag-input').value);
+          item.tags = parseTagsInput([...state.modalTags, ...extraModalTags]);
+          ensureCustomTags(item.tags);
           item.rating = state.modalRating;
           item.verdict = state.modalVerdict;
           item.review = document.getElementById('e-review').value.trim();
@@ -2255,7 +2711,7 @@ function doPost(e) {
 
 
         document.getElementById('btn-export-json').addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), items: state.items }, null, 2)], { type: 'application/json' });
+          const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), items: state.items, customTags: state.customTags }, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
@@ -2268,7 +2724,7 @@ function doPost(e) {
         });
 
         document.getElementById('btn-copy-backup').addEventListener('click', async () => {
-          const ok = await copyText(JSON.stringify({ version: 1, items: state.items }, null, 2));
+          const ok = await copyText(JSON.stringify({ version: 1, items: state.items, customTags: state.customTags }, null, 2));
           showSimpleToast(ok ? '已複製備份 JSON 到剪貼簿' : '複製失敗');
         });
 
@@ -2281,7 +2737,15 @@ function doPost(e) {
               const parsed = JSON.parse(ev.target.result);
               const list = Array.isArray(parsed) ? parsed : parsed.items;
               if (!Array.isArray(list)) throw new Error('格式不正確');
-              state.items = list;
+              state.items = list.map(normalizeItemCounts);
+              if (!Array.isArray(parsed) && Array.isArray(parsed.customTags)) {
+                state.customTags = parseTagsInput(parsed.customTags);
+              } else {
+                state.customTags = parseTagsInput([...state.customTags, ...collectTagsFromItems(state.items)]);
+              }
+              if (state.tagFilter !== 'all' && state.tagFilter !== 'urgent' && !state.customTags.includes(state.tagFilter)) {
+                state.tagFilter = 'all';
+              }
               saveState();
               renderAll();
               document.getElementById('settings-modal').classList.add('hidden');
@@ -2296,7 +2760,9 @@ function doPost(e) {
 
         document.getElementById('btn-reset-demo').addEventListener('click', () => {
           openConfirm('恢復範例資料', '這會用預設範例覆蓋目前的冰箱清單，確定嗎？', () => {
-            state.items = createSampleItems();
+            state.items = createSampleItems().map(normalizeItemCounts);
+            state.customTags = [...DEFAULT_CUSTOM_TAGS];
+            state.tagFilter = 'all';
             saveState();
             renderAll();
             document.getElementById('settings-modal').classList.add('hidden');
