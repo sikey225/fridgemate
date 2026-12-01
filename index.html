@@ -188,10 +188,10 @@
               </div>
               <div class="text-[11px] text-teal-950/90 font-mono bg-white/80 rounded-lg px-2.5 py-2 leading-relaxed space-y-0.5 border border-teal-100">
                 <div class="text-[10px] text-slate-400">品名 | 數量 | 區域 | 到期日 | 標籤 | 品牌備註</div>
-                <div>去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞腿 | 好市多</div>
-                <div>美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛排 | 全聯</div>
-                <div>冷凍高麗菜水餃 | 1包 | 冷凍 | 60天 | 水餃 | 桂冠</div>
-                <div>洗選雞蛋 8顆 冷藏 14天 #雞蛋</div>
+                <div>去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞肉 | 好市多</div>
+                <div>梅花豬肉片 | 2盒 | 冷凍 | 45天 | 豬肉 | 全聯</div>
+                <div>美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛肉 | 全聯</div>
+                <div>去殼冷凍白蝦 1包 冷凍 90天 #海鮮</div>
               </div>
               <p class="text-[10px] text-teal-800/80">💡 多個標籤可用逗號隔開，空格格式可用 <code class="bg-white/80 px-1 rounded">#標籤</code>；數量寫數字開頭會自動啟用逐個劃掉圓點！</p>
             </div>
@@ -297,7 +297,7 @@
               <label for="m-tag-input" class="block text-xs font-semibold text-slate-700">自訂標籤（點選或輸入新增，可多選）</label>
               <div id="m-tags-picker" class="flex items-center gap-1.5 flex-wrap"></div>
               <div class="flex items-center gap-1.5">
-                <input id="m-tag-input" type="text" placeholder="輸入新標籤（如：雞腿、牛排、水餃）" class="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+                <input id="m-tag-input" type="text" placeholder="輸入新標籤（如：雞肉、豬肉、牛肉、海鮮）" class="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
                 <button id="btn-m-add-tag" type="button" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold transition shrink-0">+ 加入標籤</button>
               </div>
             </div>
@@ -478,7 +478,7 @@
           <label for="e-tag-input" class="block text-xs font-semibold text-slate-700">自訂標籤（點選或輸入新增，可多選）</label>
           <div id="e-tags-picker" class="flex items-center gap-1.5 flex-wrap"></div>
           <div class="flex items-center gap-1.5">
-            <input id="e-tag-input" type="text" placeholder="輸入新標籤（如：雞腿、牛排、水餃）" class="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+            <input id="e-tag-input" type="text" placeholder="輸入新標籤（如：雞肉、豬肉、牛肉、海鮮）" class="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
             <button id="btn-e-add-tag" type="button" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold transition shrink-0">+ 加入標籤</button>
           </div>
         </div>
@@ -638,7 +638,7 @@
       </div>
 
       <form id="tag-manager-add-form" class="flex items-center gap-2">
-        <input id="tag-manager-input" type="text" placeholder="輸入新標籤（如：雞腿、牛排、水餃）" class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+        <input id="tag-manager-input" type="text" placeholder="輸入新標籤（如：雞肉、豬肉、牛肉、海鮮）" class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
         <button type="submit" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition shrink-0">
           + 新增
         </button>
@@ -668,7 +668,7 @@
     (() => {
       const STORAGE_KEY = 'fridgemate_v1_data';
       const GAS_CONFIG_STORAGE = 'fridgemate_v1_gas_config';
-      const DEFAULT_CUSTOM_TAGS = ['雞腿', '牛排', '水餃'];
+      const DEFAULT_CUSTOM_TAGS = ['雞肉', '豬肉', '牛肉', '海鮮'];
 
       const GAS_SCRIPT_TEMPLATE = `const SECRET_TOKEN = 'my-fridge-2026'; // 請改成你自己的密碼
 const FILE_NAME = 'fridgemate-backup.json';
@@ -723,13 +723,13 @@ function doPost(e) {
 
       function buildAiPrompt() {
         return `請幫我辨識這張照片裡的所有食材或食品，並嚴格按照以下格式輸出（每行一項，不要加多餘說明或編號）：
-品名 | 數量 | 存放區域(冷藏/冷凍/蔬果/常溫) | 到期日(YYYY-MM-DD或預估天數如7天) | 標籤(可多個用逗號隔開；依食材簡稱自填或留空) | 品牌或備註
+品名 | 數量 | 存放區域(冷藏/冷凍/蔬果/常溫) | 到期日(YYYY-MM-DD或預估天數如7天) | 標籤(僅用大分類如雞肉、豬肉、牛肉、海鮮、蔬菜、水果、蛋奶、主食、零食等，不要細分部位或品項；可多個用逗號隔開或留空) | 品牌或備註
 
 範例：
-去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞腿 | 好市多
-美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛排 | 全聯
-冷凍高麗菜水餃 | 1包 | 冷凍 | 60天 | 水餃 | 桂冠
-義美全脂鮮乳 | 1瓶 | 冷藏 | 7天 | 鮮乳 | 義美`;
+去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞肉 | 好市多
+梅花豬肉片 | 2盒 | 冷凍 | 45天 | 豬肉 | 全聯
+美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛肉 | 全聯
+去殼冷凍白蝦 | 1包 | 冷凍 | 90天 | 海鮮 | 好市多`;
       }
 
       // ==================== HELPERS ====================
@@ -913,7 +913,7 @@ function doPost(e) {
             brand: '好市多 Kirkland',
             qty: '4片',
             zone: '冷凍',
-            tags: ['雞腿'],
+            tags: ['雞肉'],
             expiry: todayStr(30),
             consumed: false,
             consumedAt: null,
@@ -924,11 +924,26 @@ function doPost(e) {
           },
           {
             id: uid(),
+            name: '梅花豬肉片',
+            brand: '全聯',
+            qty: '2盒',
+            zone: '冷凍',
+            tags: ['豬肉'],
+            expiry: todayStr(20),
+            consumed: false,
+            consumedAt: null,
+            rating: 4,
+            verdict: 'rebuy',
+            review: '煮火鍋或炒菜都很方便。',
+            createdAt: Date.now() - 450000
+          },
+          {
+            id: uid(),
             name: '美國嫩肩牛排',
             brand: '全聯',
             qty: '2片',
             zone: '冷凍',
-            tags: ['牛排'],
+            tags: ['牛肉'],
             expiry: todayStr(12),
             consumed: false,
             consumedAt: null,
@@ -939,17 +954,17 @@ function doPost(e) {
           },
           {
             id: uid(),
-            name: '冷凍高麗菜水餃',
-            brand: '桂冠',
+            name: '去殼冷凍白蝦',
+            brand: '好市多 Kirkland',
             qty: '1包',
             zone: '冷凍',
-            tags: ['水餃'],
-            expiry: todayStr(45),
+            tags: ['海鮮'],
+            expiry: todayStr(60),
             consumed: false,
             consumedAt: null,
             rating: 5,
             verdict: 'rebuy',
-            review: '宵夜救星，皮Q餡多。',
+            review: '已經去腸泥很方便，清炒就很好吃。',
             createdAt: Date.now() - 300000
           },
           {
@@ -973,7 +988,7 @@ function doPost(e) {
             brand: '某超商自有品牌',
             qty: '1包',
             zone: '冷藏',
-            tags: [],
+            tags: ['雞肉'],
             expiry: todayStr(-3),
             consumed: true,
             consumedAt: todayStr(-4),
@@ -1869,7 +1884,7 @@ function doPost(e) {
               <input type="text" data-pidx="${idx}" data-pfield="brand" value="${escapeHtml(item.brand)}" placeholder="品牌/備註" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
             </div>
             <div class="space-y-1">
-              <input type="text" data-pidx="${idx}" data-pfield="tagsText" value="${escapeHtml(item.tagsText !== undefined ? item.tagsText : currentTags.join('、'))}" placeholder="標籤（如：雞腿、水餃，可多個用逗號隔開）" class="w-full px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
+              <input type="text" data-pidx="${idx}" data-pfield="tagsText" value="${escapeHtml(item.tagsText !== undefined ? item.tagsText : currentTags.join('、'))}" placeholder="標籤（大分類如：雞肉、豬肉、牛肉、海鮮，可用逗號隔開）" class="w-full px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
               ${quickTagBtns ? `<div class="flex items-center gap-1 flex-wrap">${quickTagBtns}</div>` : ''}
             </div>
           </div>
@@ -2300,7 +2315,7 @@ function doPost(e) {
 
         document.getElementById('btn-batch-sample').addEventListener('click', () => {
           document.getElementById('batch-textarea').value =
-            `去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞腿 | 好市多\n美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛排 | 全聯\n冷凍高麗菜水餃 | 1包 | 冷凍 | 60天 | 水餃 | 桂冠\n洗選雞蛋 8顆 冷藏 14天 #雞蛋`;
+            `去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞肉 | 好市多\n梅花豬肉片 | 2盒 | 冷凍 | 45天 | 豬肉 | 全聯\n美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛肉 | 全聯\n去殼冷凍白蝦 1包 冷凍 90天 #海鮮`;
         });
 
         document.getElementById('btn-batch-clear').addEventListener('click', () => {
