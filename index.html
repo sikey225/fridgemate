@@ -189,8 +189,6 @@
               <div class="text-[11px] text-teal-950/90 font-mono bg-white/80 rounded-lg px-2.5 py-2 leading-relaxed space-y-0.5 border border-teal-100">
                 <div class="text-[10px] text-slate-400">品名 | 數量 | 區域 | 到期日 | 標籤 | 品牌備註</div>
                 <div>去骨雞腿排 | 4片 | 冷凍 | 60天 | 雞肉 | 好市多</div>
-                <div>梅花豬肉片 | 2盒 | 冷凍 | 45天 | 豬肉 | 全聯</div>
-                <div>美國嫩肩牛排 | 2片 | 冷凍 | 45天 | 牛肉 | 全聯</div>
                 <div>去殼冷凍白蝦 1包 冷凍 90天 #海鮮</div>
               </div>
               <p class="text-[10px] text-teal-800/80">💡 多個標籤可用逗號隔開，空格格式可用 <code class="bg-white/80 px-1 rounded">#標籤</code>；數量寫數字開頭會自動啟用逐個劃掉圓點！</p>
@@ -270,7 +268,7 @@
                 <label for="m-zone" class="block text-xs font-semibold text-slate-700 mb-1">存放區域</label>
                 <select id="m-zone" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30">
                   <option value="冷藏">❄️ 冷藏</option>
-                  <option value="冷凍">🧊 冷凍</option>
+                  <option value="冷凍" selected>🧊 冷凍</option>
                   <option value="蔬果">🥬 蔬果</option>
                   <option value="常溫">🥫 常溫</option>
                 </select>
@@ -330,12 +328,7 @@
           <input id="ratings-search" type="search" placeholder="查查買過沒？輸入品名、標籤或品牌..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
         </div>
 
-        <div id="rating-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button type="button" data-rfilter="all" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">全部評分</button>
-          <button type="button" data-rfilter="rebuy" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-emerald-700 border border-emerald-200 transition">⭐ 必回購 (4-5分)</button>
-          <button type="button" data-rfilter="ok" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-amber-700 border border-amber-200 transition">😐 普通 (3分)</button>
-          <button type="button" data-rfilter="avoid" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-rose-700 border border-rose-200 transition">🚫 避雷不買 (1-2分)</button>
-        </div>
+        <div id="rating-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
 
         <div id="ratings-list" class="space-y-2.5"></div>
 
@@ -1613,10 +1606,122 @@ function doPost(e) {
         }).join('');
       }
 
+      function getProductKey(item) {
+        const name = String(item?.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const brand = String(item?.brand || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        return `${name}::${brand}`;
+      }
+
+      function syncRatingAcrossProduct(sourceItem) {
+        if (!sourceItem) return;
+        const key = getProductKey(sourceItem);
+        const now = Date.now();
+        sourceItem.ratingUpdatedAt = now;
+        for (const other of state.items) {
+          if (other.id !== sourceItem.id && getProductKey(other) === key) {
+            other.rating = sourceItem.rating;
+            other.verdict = sourceItem.verdict;
+            other.review = sourceItem.review;
+            other.ratingUpdatedAt = now;
+          }
+        }
+      }
+
+      function getDeduplicatedRatedEntries() {
+        const ratedItems = state.items.filter(i => i.rating > 0 || i.verdict);
+        const groups = new Map();
+        for (const item of ratedItems) {
+          const key = getProductKey(item);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(item);
+        }
+
+        const activeKeys = new Set(
+          state.items.filter(i => !i.consumed).map(getProductKey)
+        );
+        const entries = [];
+        for (const [key, list] of groups.entries()) {
+          list.sort((a, b) => {
+            const timeDiff = (b.ratingUpdatedAt || b.createdAt || 0) - (a.ratingUpdatedAt || a.createdAt || 0);
+            if (timeDiff !== 0) return timeDiff;
+            const revDiff = (b.review ? 1 : 0) - (a.review ? 1 : 0);
+            if (revDiff !== 0) return revDiff;
+            return (b.rating || 0) - (a.rating || 0);
+          });
+          const rep = list[0];
+          const repTags = parseTagsInput(rep.tags || []);
+          const fallbackTags = repTags.length
+            ? repTags
+            : parseTagsInput(state.items.filter(x => getProductKey(x) === key).flatMap(x => x.tags || []));
+          entries.push({
+            item: rep,
+            tags: fallbackTags,
+            inFridge: activeKeys.has(key),
+            count: list.length
+          });
+        }
+        return entries;
+      }
+
+      function getDeduplicatedHistoryEntries() {
+        const consumed = state.items
+          .filter(i => i.consumed)
+          .sort((a, b) =>
+            (b.consumedAt || '').localeCompare(a.consumedAt || '') ||
+            ((b.createdAt || 0) - (a.createdAt || 0))
+          );
+        const map = new Map();
+        for (const item of consumed) {
+          const key = getProductKey(item);
+          if (!map.has(key)) {
+            map.set(key, { item, count: 1 });
+          } else {
+            map.get(key).count += 1;
+          }
+        }
+        return Array.from(map.values());
+      }
+
+      function renderRatingFilterChips() {
+        const container = document.getElementById('rating-filters');
+        if (!container) return;
+        const entries = getDeduplicatedRatedEntries();
+        const tagCounts = new Map();
+        for (const entry of entries) {
+          for (const t of entry.tags) {
+            tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+          }
+        }
+        if (state.ratingFilter !== 'all' && state.ratingFilter !== 'avoid' && !state.customTags.includes(state.ratingFilter)) {
+          state.ratingFilter = 'all';
+        }
+
+        const chips = [];
+        const allActive = state.ratingFilter === 'all';
+        chips.push(
+          `<button type="button" data-rfilter="all" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${allActive ? 'font-semibold bg-slate-900 text-white' : 'font-medium bg-white text-slate-600 border border-slate-200 hover:border-amber-300'}">全部</button>`
+        );
+
+        for (const tag of state.customTags) {
+          const active = state.ratingFilter === tag;
+          const cnt = tagCounts.get(tag) || 0;
+          chips.push(
+            `<button type="button" data-rfilter="${escapeHtml(tag)}" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${active ? 'font-semibold bg-slate-900 text-white' : 'font-medium bg-white text-slate-700 border border-slate-200 hover:border-amber-300'}">#${escapeHtml(tag)}${cnt > 0 ? `<span class="ml-1 text-[10px] ${active ? 'text-amber-300' : 'text-slate-400'}">${cnt}</span>` : ''}</button>`
+          );
+        }
+
+        const avoidActive = state.ratingFilter === 'avoid';
+        chips.push(
+          `<button type="button" data-rfilter="avoid" class="rfilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${avoidActive ? 'font-semibold bg-rose-600 text-white border border-rose-600' : 'font-medium bg-white text-rose-700 border border-rose-200 hover:bg-rose-50'}">🚫 避雷</button>`
+        );
+
+        container.innerHTML = chips.join('');
+      }
+
       function renderHeaderStats() {
         const active = state.items.filter(i => !i.consumed);
         const urgent = active.filter(i => daysUntil(i.expiry) <= 14);
-        const rated = state.items.filter(i => i.rating > 0 || i.verdict);
+        const rated = getDeduplicatedRatedEntries();
 
         document.getElementById('stat-urgent').textContent = urgent.length;
         document.getElementById('stat-active').textContent = active.length;
@@ -1751,34 +1856,32 @@ function doPost(e) {
         const emptyEl = document.getElementById('ratings-empty');
         const q = state.ratingSearch.trim().toLowerCase();
 
-        let rated = state.items.filter(i => i.rating > 0 || i.verdict);
-        if (state.ratingFilter === 'rebuy') {
-          rated = rated.filter(i => i.verdict === 'rebuy' || i.rating >= 4);
-        } else if (state.ratingFilter === 'ok') {
-          rated = rated.filter(i => i.verdict === 'ok' || (i.rating === 3 && i.verdict !== 'rebuy' && i.verdict !== 'avoid'));
-        } else if (state.ratingFilter === 'avoid') {
-          rated = rated.filter(i => i.verdict === 'avoid' || (i.rating > 0 && i.rating <= 2));
+        let entries = getDeduplicatedRatedEntries();
+        if (state.ratingFilter === 'avoid') {
+          entries = entries.filter(e => e.item.verdict === 'avoid' || (e.item.rating > 0 && e.item.rating <= 2));
+        } else if (state.ratingFilter !== 'all') {
+          entries = entries.filter(e => e.tags.includes(state.ratingFilter));
         }
 
         if (q) {
-          rated = rated.filter(i =>
-            (i.name || '').toLowerCase().includes(q) ||
-            (i.brand || '').toLowerCase().includes(q) ||
-            (i.review || '').toLowerCase().includes(q) ||
-            (i.tags || []).some(t => t.toLowerCase().includes(q))
+          entries = entries.filter(e =>
+            (e.item.name || '').toLowerCase().includes(q) ||
+            (e.item.brand || '').toLowerCase().includes(q) ||
+            (e.item.review || '').toLowerCase().includes(q) ||
+            e.tags.some(t => t.toLowerCase().includes(q))
           );
         }
 
-        rated.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        entries.sort((a, b) => (b.item.rating || 0) - (a.item.rating || 0));
 
-        if (rated.length === 0) {
+        if (entries.length === 0) {
           listEl.innerHTML = '';
           emptyEl.classList.remove('hidden');
           return;
         }
         emptyEl.classList.add('hidden');
 
-        listEl.innerHTML = rated.map(item => {
+        listEl.innerHTML = entries.map(({ item, tags, inFridge }) => {
           const isAvoid = item.verdict === 'avoid' || (item.rating > 0 && item.rating <= 2);
           return `
             <div data-action="open-detail" data-id="${item.id}" class="cursor-pointer bg-white rounded-2xl border ${isAvoid ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200/80'} p-3.5 shadow-sm space-y-1.5">
@@ -1786,7 +1889,7 @@ function doPost(e) {
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm font-bold text-slate-900">${escapeHtml(item.name)}</span>
-                    ${renderTagChipsInline(item.tags)}
+                    ${renderTagChipsInline(tags)}
                     ${getVerdictBadge(item.verdict, item.rating)}
                   </div>
                   ${item.brand ? `<div class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.brand)}</div>` : ''}
@@ -1794,7 +1897,7 @@ function doPost(e) {
                 <div class="text-right shrink-0 flex flex-col items-end gap-1">
                   ${renderStarsInline(item.rating)}
                   <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] text-slate-400">${item.consumed ? '已用完' : '冰箱中'}</span>
+                    <span class="text-[10px] text-slate-400">${inFridge ? '冰箱中' : '已用完'}</span>
                     <button type="button" data-action="duplicate" data-id="${item.id}" class="px-2 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-[10px] font-semibold transition">複製新增</button>
                   </div>
                 </div>
@@ -1809,22 +1912,21 @@ function doPost(e) {
         const listEl = document.getElementById('history-list');
         const emptyEl = document.getElementById('history-empty');
 
-        const consumed = state.items
-          .filter(i => i.consumed)
-          .sort((a, b) => (b.consumedAt || '').localeCompare(a.consumedAt || ''));
+        const consumedEntries = getDeduplicatedHistoryEntries();
 
-        if (consumed.length === 0) {
+        if (consumedEntries.length === 0) {
           listEl.innerHTML = '';
           emptyEl.classList.remove('hidden');
           return;
         }
         emptyEl.classList.add('hidden');
 
-        listEl.innerHTML = consumed.map(item => `
+        listEl.innerHTML = consumedEntries.map(({ item, count }) => `
           <div class="bg-white/90 rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-2.5">
             <div data-action="open-detail" data-id="${item.id}" class="flex-1 min-w-0 cursor-pointer">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-semibold text-slate-500 strike-line truncate">${escapeHtml(item.name)}</span>
+                ${count > 1 ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">共 ${count} 次</span>` : ''}
                 ${renderTagChipsInline(item.tags)}
                 ${getVerdictBadge(item.verdict, item.rating)}
               </div>
@@ -1897,6 +1999,7 @@ function doPost(e) {
         renderHeaderStats();
         renderTagFilterChips();
         renderFridgeList();
+        renderRatingFilterChips();
         renderRatingsList();
         renderHistoryList();
         renderTagPicker('m-tags-picker', state.manualTags, 'manual');
@@ -2270,23 +2373,17 @@ function doPost(e) {
           });
         });
 
-        // Ratings Tab Search & Filters
+        // Ratings Tab Search & Category Tag Filters (Delegated)
         document.getElementById('ratings-search').addEventListener('input', e => {
           state.ratingSearch = e.target.value;
           renderRatingsList();
         });
-        document.querySelectorAll('.rfilter-chip').forEach(chip => {
-          chip.addEventListener('click', () => {
-            state.ratingFilter = chip.dataset.rfilter;
-            document.querySelectorAll('.rfilter-chip').forEach(c => {
-              const active = c.dataset.rfilter === state.ratingFilter;
-              c.classList.toggle('bg-slate-900', active);
-              c.classList.toggle('text-white', active);
-              c.classList.toggle('font-semibold', active);
-              c.classList.toggle('bg-white', !active);
-            });
-            renderRatingsList();
-          });
+        document.getElementById('rating-filters').addEventListener('click', e => {
+          const chip = e.target.closest('[data-rfilter]');
+          if (!chip) return;
+          state.ratingFilter = chip.dataset.rfilter;
+          renderRatingFilterChips();
+          renderRatingsList();
         });
 
         // Add Sub-mode Switcher
@@ -2411,6 +2508,7 @@ function doPost(e) {
         });
 
         // Manual Add Form
+        document.getElementById('m-zone').value = '冷凍';
         document.getElementById('m-expiry').value = todayStr(7);
         updateExpiryHint('m-expiry', 'm-expiry-hint');
         document.getElementById('m-expiry').addEventListener('input', () => updateExpiryHint('m-expiry', 'm-expiry-hint'));
@@ -2439,6 +2537,7 @@ function doPost(e) {
           if (addedGlobal) {
             saveState();
             renderTagFilterChips();
+            renderRatingFilterChips();
           }
           renderTagPicker(pickerId, state[listKey], scope);
           return true;
@@ -2528,6 +2627,7 @@ function doPost(e) {
           saveState();
           e.target.reset();
           document.getElementById('m-qty').value = '1個';
+          document.getElementById('m-zone').value = '冷凍';
           document.getElementById('m-expiry').value = todayStr(7);
           updateExpiryHint('m-expiry', 'm-expiry-hint');
           renderTagPicker('m-tags-picker', state.manualTags, 'manual');
@@ -2561,6 +2661,7 @@ function doPost(e) {
           if (item) {
             item.rating = stars;
             item.verdict = stars >= 4 ? 'rebuy' : stars <= 2 ? 'avoid' : 'ok';
+            syncRatingAcrossProduct(item);
             saveState();
             updateToastStarsUI(stars);
             renderAll();
@@ -2640,6 +2741,7 @@ function doPost(e) {
           item.rating = state.modalRating;
           item.verdict = state.modalVerdict;
           item.review = document.getElementById('e-review').value.trim();
+          syncRatingAcrossProduct(item);
           saveState();
           closeItemModal();
           renderAll();
