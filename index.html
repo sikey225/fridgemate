@@ -155,14 +155,18 @@
       <!-- ==================== TAB 2: ADD / BATCH PASTE & MANUAL ==================== -->
       <section id="view-add" class="hidden space-y-3.5">
         <!-- Sub-mode switcher -->
-        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/80 rounded-2xl">
-          <button type="button" data-add-mode="batch-paste" class="add-mode-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white text-teal-700 shadow-sm transition flex items-center justify-center gap-1.5">
-            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
-            <span>貼上批次 / AI 格式</span>
+        <div class="grid grid-cols-3 gap-1 p-1 bg-slate-200/80 rounded-2xl">
+          <button type="button" data-add-mode="batch-paste" class="add-mode-btn py-2 px-1.5 rounded-xl text-xs font-semibold bg-white text-teal-700 shadow-sm transition flex items-center justify-center gap-1">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">貼上批次</span>
           </button>
-          <button type="button" data-add-mode="manual" class="add-mode-btn py-2 px-2 rounded-xl text-xs font-medium text-slate-600 transition flex items-center justify-center gap-1.5">
-            <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
-            <span>單筆手動</span>
+          <button type="button" data-add-mode="favorites" class="add-mode-btn py-2 px-1.5 rounded-xl text-xs font-medium text-slate-600 transition flex items-center justify-center gap-1">
+            <i data-lucide="repeat" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">常用快選</span>
+          </button>
+          <button type="button" data-add-mode="manual" class="add-mode-btn py-2 px-1.5 rounded-xl text-xs font-medium text-slate-600 transition flex items-center justify-center gap-1">
+            <i data-lucide="pen-line" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">單筆手動</span>
           </button>
         </div>
 
@@ -230,6 +234,34 @@
           </button>
         </div>
 
+        <!-- Mode B: Quick Copy / Frequent Rebuy -->
+        <div id="add-panel-favorites" class="hidden space-y-3">
+          <div class="bg-gradient-to-br from-teal-50 to-emerald-50/70 border border-teal-200/70 rounded-2xl p-3.5">
+            <h2 class="text-sm font-bold text-teal-950 flex items-center gap-1.5">
+              <i data-lucide="repeat" class="w-4 h-4 text-teal-600"></i>
+              <span>常用食材快速複製</span>
+            </h2>
+            <p class="text-xs text-teal-800/80 mt-0.5">點 📌 可釘選常買品項置頂；按「帶入修改」可調到期日與金額，按「直接入庫」一鍵補貨。</p>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="favorites-search" type="search" placeholder="搜尋常買食材、標籤或品牌..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+          </div>
+
+          <div id="favorites-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+          <div id="favorites-list" class="space-y-2.5"></div>
+
+          <div id="favorites-empty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="bookmark-plus" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">還沒有符合條件的常買食材</p>
+            <p class="text-xs text-slate-500 mt-1">新增過的食材都會自動出現在這裡，也能點 📌 把常備品釘選在最上方！</p>
+          </div>
+        </div>
+
         <!-- Mode C: Single Manual Entry -->
         <div id="add-panel-manual" class="hidden bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
           <h2 class="text-sm font-bold text-slate-900 mb-3">單筆新增食材</h2>
@@ -249,8 +281,27 @@
                 <input id="m-brand" type="text" placeholder="例如：好市多、全聯" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
               </div>
               <div>
+                <label for="m-price" class="block text-xs font-semibold text-slate-700 mb-1">購買金額（選填）</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">$</span>
+                  <input id="m-price" type="number" inputmode="decimal" min="0" step="any" placeholder="例如：299" class="w-full pl-7 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
                 <label for="m-qty" class="block text-xs font-semibold text-slate-700 mb-1">數量 / 單位</label>
                 <input id="m-qty" type="text" value="1個" placeholder="例如：8個、2瓶、6杯" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+              </div>
+              <div>
+                <label for="m-zone" class="block text-xs font-semibold text-slate-700 mb-1">存放區域</label>
+                <select id="m-zone" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30">
+                  <option value="冷藏">❄️ 冷藏</option>
+                  <option value="冷凍" selected>🧊 冷凍</option>
+                  <option value="蔬果">🥬 蔬果</option>
+                  <option value="常溫">🥫 常溫</option>
+                </select>
               </div>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -263,21 +314,10 @@
               <button type="button" data-quick-qty="10個" class="quick-qty-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-100 hover:text-teal-800 text-[11px] font-medium text-slate-600 transition">10個</button>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label for="m-zone" class="block text-xs font-semibold text-slate-700 mb-1">存放區域</label>
-                <select id="m-zone" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30">
-                  <option value="冷藏">❄️ 冷藏</option>
-                  <option value="冷凍" selected>🧊 冷凍</option>
-                  <option value="蔬果">🥬 蔬果</option>
-                  <option value="常溫">🥫 常溫</option>
-                </select>
-              </div>
-              <div>
-                <label for="m-expiry" class="block text-xs font-semibold text-slate-700 mb-1">到期日 *（直接輸入）</label>
-                <input id="m-expiry" type="text" required autocomplete="off" placeholder="12/05、1205 或 7天" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
-                <div id="m-expiry-hint" class="text-[10px] text-teal-700 mt-1 leading-tight"></div>
-              </div>
+            <div>
+              <label for="m-expiry" class="block text-xs font-semibold text-slate-700 mb-1">到期日 *（直接輸入）</label>
+              <input id="m-expiry" type="text" required autocomplete="off" placeholder="12/05、1205 或 7天" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+              <div id="m-expiry-hint" class="text-[10px] text-teal-700 mt-1 leading-tight"></div>
             </div>
 
             <!-- Quick Expiry Shortcuts -->
@@ -419,9 +459,13 @@
   <div id="item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl animate-slide-up">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 gap-2">
-        <h3 class="text-base font-bold text-slate-900">編輯食材與評分</h3>
-        <div class="flex items-center gap-1.5">
-          <button id="btn-duplicate-item-modal" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold transition">
+        <h3 class="text-[15px] font-bold text-slate-900 shrink-0">編輯食材</h3>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-toggle-favorite-modal" type="button" title="釘選為常用快速複製" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-600 text-[11px] font-semibold transition">
+            <span>📌</span>
+            <span id="btn-toggle-favorite-modal-label">常用</span>
+          </button>
+          <button id="btn-duplicate-item-modal" type="button" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-[11px] font-semibold transition">
             <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
             <span>複製新增</span>
           </button>
@@ -444,12 +488,19 @@
             <input id="e-brand" type="text" placeholder="例如：全聯、義美" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
           </div>
           <div>
-            <label for="e-qty" class="block text-xs font-semibold text-slate-700 mb-1">數量 / 單位</label>
-            <input id="e-qty" type="text" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+            <label for="e-price" class="block text-xs font-semibold text-slate-700 mb-1">購買金額（選填）</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">$</span>
+              <input id="e-price" type="number" inputmode="decimal" min="0" step="any" placeholder="例如：299" class="w-full pl-7 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+            </div>
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="e-qty" class="block text-xs font-semibold text-slate-700 mb-1">數量 / 單位</label>
+            <input id="e-qty" type="text" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+          </div>
           <div>
             <label for="e-zone" class="block text-xs font-semibold text-slate-700 mb-1">存放區域</label>
             <select id="e-zone" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
@@ -459,11 +510,12 @@
               <option value="常溫">🥫 常溫</option>
             </select>
           </div>
-          <div>
-            <label for="e-expiry" class="block text-xs font-semibold text-slate-700 mb-1">到期日（直接輸入）</label>
-            <input id="e-expiry" type="text" required autocomplete="off" placeholder="12/05、1205 或 7天" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
-            <div id="e-expiry-hint" class="text-[10px] text-teal-700 mt-1 leading-tight"></div>
-          </div>
+        </div>
+
+        <div>
+          <label for="e-expiry" class="block text-xs font-semibold text-slate-700 mb-1">到期日（直接輸入）</label>
+          <input id="e-expiry" type="text" required autocomplete="off" placeholder="12/05、1205 或 7天" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+          <div id="e-expiry-hint" class="text-[10px] text-teal-700 mt-1 leading-tight"></div>
         </div>
 
         <!-- Custom Tags Picker inside Edit Modal -->
@@ -838,8 +890,32 @@ function doPost(e) {
         return matched;
       }
 
+      function parsePriceValue(raw) {
+        if (raw === null || raw === undefined || raw === '') return null;
+        if (typeof raw === 'number') {
+          if (!Number.isFinite(raw) || raw < 0) return null;
+          return Math.round(raw * 100) / 100;
+        }
+        const cleaned = String(raw).replace(/[NTnt$＄￥,，元塊\s]/g, '');
+        if (!cleaned) return null;
+        const num = Number(cleaned);
+        if (!Number.isFinite(num) || num < 0) return null;
+        return Math.round(num * 100) / 100;
+      }
+
+      function formatPrice(price) {
+        const val = parsePriceValue(price);
+        if (val === null) return '';
+        const formatted = Number.isInteger(val)
+          ? val.toLocaleString('en-US')
+          : val.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        return `$${formatted}`;
+      }
+
       function normalizeItemCounts(item) {
         item.tags = parseTagsInput(item.tags || []);
+        item.price = parsePriceValue(item.price);
+        item.favorite = Boolean(item.favorite);
         if (typeof item.total === 'number' && item.total >= 1 && typeof item.remaining === 'number') {
           item.remaining = Math.max(0, Math.min(item.total, item.remaining));
           item.unit = item.unit !== undefined ? item.unit : '';
@@ -904,6 +980,8 @@ function doPost(e) {
             id: uid(),
             name: '去骨雞腿排',
             brand: '好市多 Kirkland',
+            price: 399,
+            favorite: true,
             qty: '4片',
             zone: '冷凍',
             tags: ['雞肉'],
@@ -919,6 +997,8 @@ function doPost(e) {
             id: uid(),
             name: '梅花豬肉片',
             brand: '全聯',
+            price: 169,
+            favorite: false,
             qty: '2盒',
             zone: '冷凍',
             tags: ['豬肉'],
@@ -934,6 +1014,8 @@ function doPost(e) {
             id: uid(),
             name: '美國嫩肩牛排',
             brand: '全聯',
+            price: 289,
+            favorite: false,
             qty: '2片',
             zone: '冷凍',
             tags: ['牛肉'],
@@ -949,6 +1031,8 @@ function doPost(e) {
             id: uid(),
             name: '去殼冷凍白蝦',
             brand: '好市多 Kirkland',
+            price: 459,
+            favorite: false,
             qty: '1包',
             zone: '冷凍',
             tags: ['海鮮'],
@@ -964,6 +1048,8 @@ function doPost(e) {
             id: uid(),
             name: '義美全脂鮮乳',
             brand: '義美 / 全聯',
+            price: 159,
+            favorite: true,
             qty: '1瓶',
             zone: '冷藏',
             tags: [],
@@ -979,6 +1065,8 @@ function doPost(e) {
             id: uid(),
             name: '即食辣味雞胸肉',
             brand: '某超商自有品牌',
+            price: 59,
+            favorite: false,
             qty: '1包',
             zone: '冷藏',
             tags: ['雞肉'],
@@ -1004,6 +1092,8 @@ function doPost(e) {
         fridgeSort: 'expiry',
         ratingFilter: 'all',
         ratingSearch: '',
+        favoriteFilter: 'all',
+        favoriteSearch: '',
         parsedQueue: [],
         gasUrl: '',
         gasToken: '',
@@ -1011,6 +1101,7 @@ function doPost(e) {
         lastCrossedItemId: null,
         modalRating: 0,
         modalVerdict: '',
+        modalFavorite: false,
         modalTags: [],
         manualTags: [],
         copiedRatingMeta: null
@@ -1627,6 +1718,27 @@ function doPost(e) {
         }
       }
 
+      function syncFavoriteAcrossProduct(sourceOrKey, isFav) {
+        const key = typeof sourceOrKey === 'string' ? sourceOrKey : getProductKey(sourceOrKey);
+        const flag = Boolean(isFav);
+        for (const item of state.items) {
+          if (getProductKey(item) === key) {
+            item.favorite = flag;
+          }
+        }
+      }
+
+      function isProductFavorite(key) {
+        return state.items.some(i => getProductKey(i) === key && i.favorite);
+      }
+
+      function getLatestPriceForProduct(key) {
+        const priced = state.items
+          .filter(i => getProductKey(i) === key && parsePriceValue(i.price) !== null)
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        return priced.length ? parsePriceValue(priced[0].price) : null;
+      }
+
       function getDeduplicatedRatedEntries() {
         const ratedItems = state.items.filter(i => i.rating > 0 || i.verdict);
         const groups = new Map();
@@ -1656,6 +1768,7 @@ function doPost(e) {
           entries.push({
             item: rep,
             tags: fallbackTags,
+            latestPrice: getLatestPriceForProduct(key),
             inFridge: activeKeys.has(key),
             count: list.length
           });
@@ -1680,6 +1793,211 @@ function doPost(e) {
           }
         }
         return Array.from(map.values());
+      }
+
+      function getQuickCopyEntries() {
+        const groups = new Map();
+        for (const item of state.items) {
+          normalizeItemCounts(item);
+          const key = getProductKey(item);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(item);
+        }
+
+        const entries = [];
+        for (const [key, list] of groups.entries()) {
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          const rep = list[0];
+          const isPinned = list.some(x => x.favorite);
+          const isAvoid = rep.verdict === 'avoid' || (rep.rating > 0 && rep.rating <= 2);
+          if (isAvoid && !isPinned) continue;
+
+          const repTags = parseTagsInput(rep.tags || []);
+          const tags = repTags.length
+            ? repTags
+            : parseTagsInput(list.flatMap(x => x.tags || []));
+          const latestPrice = getLatestPriceForProduct(key);
+          const inFridgeCount = list.filter(x => !x.consumed).length;
+          const isRebuy = rep.verdict === 'rebuy' || (rep.rating || 0) >= 4;
+          const fullQty = rep.total > 1 ? `${rep.total}${rep.unit || '個'}` : (rep.qty || '1個');
+
+          entries.push({
+            key,
+            item: rep,
+            tags,
+            latestPrice,
+            fullQty,
+            isPinned,
+            isRebuy,
+            inFridgeCount,
+            count: list.length
+          });
+        }
+
+        entries.sort((a, b) => {
+          const pinDiff = (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0);
+          if (pinDiff !== 0) return pinDiff;
+          const countDiff = b.count - a.count;
+          if (countDiff !== 0) return countDiff;
+          const rebuyDiff = (b.isRebuy ? 1 : 0) - (a.isRebuy ? 1 : 0);
+          if (rebuyDiff !== 0) return rebuyDiff;
+          return (b.item.createdAt || 0) - (a.item.createdAt || 0);
+        });
+        return entries;
+      }
+
+      function renderFavoritesFilterChips() {
+        const container = document.getElementById('favorites-filters');
+        if (!container) return;
+        const entries = getQuickCopyEntries();
+        const pinnedCount = entries.filter(e => e.isPinned).length;
+        const tagCounts = new Map();
+        for (const entry of entries) {
+          for (const t of entry.tags) {
+            tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+          }
+        }
+        if (state.favoriteFilter !== 'all' && state.favoriteFilter !== 'pinned' && !state.customTags.includes(state.favoriteFilter)) {
+          state.favoriteFilter = 'all';
+        }
+
+        const chips = [];
+        const allActive = state.favoriteFilter === 'all';
+        chips.push(
+          `<button type="button" data-ffilter="all" class="ffilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${allActive ? 'font-semibold bg-slate-900 text-white' : 'font-medium bg-white text-slate-600 border border-slate-200 hover:border-teal-300'}">全部</button>`
+        );
+
+        const pinnedActive = state.favoriteFilter === 'pinned';
+        chips.push(
+          `<button type="button" data-ffilter="pinned" class="ffilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${pinnedActive ? 'font-semibold bg-amber-500 text-white border border-amber-500' : 'font-medium bg-white text-amber-800 border border-amber-200 hover:bg-amber-50'}">📌 已釘選${pinnedCount > 0 ? `<span class="ml-1 text-[10px] ${pinnedActive ? 'text-amber-100' : 'text-amber-500'}">${pinnedCount}</span>` : ''}</button>`
+        );
+
+        for (const tag of state.customTags) {
+          const active = state.favoriteFilter === tag;
+          const cnt = tagCounts.get(tag) || 0;
+          chips.push(
+            `<button type="button" data-ffilter="${escapeHtml(tag)}" class="ffilter-chip shrink-0 px-3 py-1.5 rounded-full text-xs transition ${active ? 'font-semibold bg-slate-900 text-white' : 'font-medium bg-white text-slate-700 border border-slate-200 hover:border-teal-300'}">#${escapeHtml(tag)}${cnt > 0 ? `<span class="ml-1 text-[10px] ${active ? 'text-teal-300' : 'text-slate-400'}">${cnt}</span>` : ''}</button>`
+          );
+        }
+
+        container.innerHTML = chips.join('');
+      }
+
+      function renderFavoritesList() {
+        const listEl = document.getElementById('favorites-list');
+        const emptyEl = document.getElementById('favorites-empty');
+        if (!listEl || !emptyEl) return;
+        const q = state.favoriteSearch.trim().toLowerCase();
+
+        let entries = getQuickCopyEntries();
+        if (state.favoriteFilter === 'pinned') {
+          entries = entries.filter(e => e.isPinned);
+        } else if (state.favoriteFilter !== 'all') {
+          entries = entries.filter(e => e.tags.includes(state.favoriteFilter));
+        }
+
+        if (q) {
+          entries = entries.filter(e =>
+            (e.item.name || '').toLowerCase().includes(q) ||
+            (e.item.brand || '').toLowerCase().includes(q) ||
+            e.tags.some(t => t.toLowerCase().includes(q))
+          );
+        }
+
+        if (entries.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = entries.map(({ item, tags, latestPrice, fullQty, isPinned, inFridgeCount, count }) => {
+          const zoneCls = getZoneBadge(item.zone);
+          const defaultDays = defaultDaysByZone(item.zone);
+          const priceHtml = latestPrice !== null
+            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70">${escapeHtml(formatPrice(latestPrice))}</span>`
+            : '';
+
+          return `
+            <div class="bg-white rounded-2xl border ${isPinned ? 'border-amber-300/90 bg-amber-50/15' : 'border-slate-200/80'} p-3 shadow-sm space-y-2.5">
+              <div class="flex items-start gap-2.5">
+                <button type="button" data-fav-action="pin" data-id="${item.id}" title="${isPinned ? '取消釘選常用' : '釘選為常用'}" aria-label="${isPinned ? '取消釘選常用' : '釘選為常用'}" class="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 text-sm active:scale-90 transition ${isPinned ? 'bg-amber-100 border-amber-300 text-amber-700 shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-400 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-600'}">
+                  📌
+                </button>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.name)}</span>
+                    <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">${escapeHtml(fullQty)}</span>
+                    ${priceHtml}
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${zoneCls}">${escapeHtml(item.zone)}</span>
+                    ${renderTagChipsInline(tags)}
+                    ${item.brand ? `<span class="text-[11px] text-slate-500 truncate max-w-[130px]">${escapeHtml(item.brand)}</span>` : ''}
+                    ${item.rating ? renderStarsInline(item.rating) : ''}
+                  </div>
+                </div>
+                <div class="text-right shrink-0 flex flex-col items-end gap-1">
+                  ${inFridgeCount > 0 ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700">冰箱已有${inFridgeCount > 1 ? ` ${inFridgeCount}` : ''}</span>` : ''}
+                  ${count > 1 ? `<span class="text-[10px] text-slate-400">買過 ${count} 次</span>` : ''}
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                <button type="button" data-fav-action="fill" data-id="${item.id}" class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold active:scale-[0.98] transition flex items-center justify-center gap-1">
+                  <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+                  <span>帶入修改</span>
+                </button>
+                <button type="button" data-fav-action="quick-add" data-id="${item.id}" class="py-1.5 px-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold active:scale-[0.98] transition shadow-xs flex items-center justify-center gap-1">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>直接入庫 (+${defaultDays}天)</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      function quickAddItemFromTemplate(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        normalizeItemCounts(item);
+        const key = getProductKey(item);
+        const latestPrice = getLatestPriceForProduct(key);
+        const days = defaultDaysByZone(item.zone);
+        const total = item.total || 1;
+        const unit = item.unit || '';
+        const fullQty = total > 1 ? `${total}${unit || '個'}` : (item.qty || '1個');
+        const repTags = parseTagsInput(item.tags || []);
+        const fallbackTags = repTags.length
+          ? repTags
+          : parseTagsInput(state.items.filter(x => getProductKey(x) === key).flatMap(x => x.tags || []));
+
+        const copy = {
+          id: uid(),
+          name: item.name,
+          brand: item.brand || '',
+          price: latestPrice,
+          favorite: isProductFavorite(key),
+          qty: fullQty,
+          total,
+          remaining: total,
+          unit,
+          zone: item.zone || '冷凍',
+          tags: [...fallbackTags],
+          expiry: todayStr(days),
+          consumed: false,
+          consumedAt: null,
+          rating: item.rating || 0,
+          verdict: item.verdict || '',
+          review: item.review || '',
+          createdAt: Date.now()
+        };
+        state.items.unshift(copy);
+        saveState();
+        renderAll();
+        const priceNote = latestPrice !== null ? `${formatPrice(latestPrice)} · ` : '';
+        showSimpleToast(`已直接入庫「${item.name}」（${priceNote}+${days}天到期）`);
       }
 
       function renderRatingFilterChips() {
@@ -1771,6 +2089,9 @@ function doPost(e) {
           const exp = getExpiryBadge(item.expiry);
           const zoneCls = getZoneBadge(item.zone);
           const verdictHtml = getVerdictBadge(item.verdict, item.rating);
+          const priceHtml = item.price !== null
+            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70">${escapeHtml(formatPrice(item.price))}</span>`
+            : '';
           const isMulti = item.total > 1;
           const used = item.total - item.remaining;
           const unitLabel = item.unit || '個';
@@ -1831,6 +2152,7 @@ function doPost(e) {
                   </div>
                   <div class="flex items-center gap-1.5 flex-wrap mt-1">
                     <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${zoneCls}">${escapeHtml(item.zone)}</span>
+                    ${priceHtml}
                     ${renderTagChipsInline(item.tags)}
                     ${item.brand ? `<span class="text-[11px] text-slate-500 truncate max-w-[130px]">${escapeHtml(item.brand)}</span>` : ''}
                     ${item.rating ? renderStarsInline(item.rating) : ''}
@@ -1881,14 +2203,18 @@ function doPost(e) {
         }
         emptyEl.classList.add('hidden');
 
-        listEl.innerHTML = entries.map(({ item, tags, inFridge }) => {
+        listEl.innerHTML = entries.map(({ item, tags, latestPrice, inFridge }) => {
           const isAvoid = item.verdict === 'avoid' || (item.rating > 0 && item.rating <= 2);
+          const priceHtml = latestPrice !== null
+            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70">上次 ${escapeHtml(formatPrice(latestPrice))}</span>`
+            : '';
           return `
             <div data-action="open-detail" data-id="${item.id}" class="cursor-pointer bg-white rounded-2xl border ${isAvoid ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200/80'} p-3.5 shadow-sm space-y-1.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm font-bold text-slate-900">${escapeHtml(item.name)}</span>
+                    ${priceHtml}
                     ${renderTagChipsInline(tags)}
                     ${getVerdictBadge(item.verdict, item.rating)}
                   </div>
@@ -1930,9 +2256,10 @@ function doPost(e) {
                 ${renderTagChipsInline(item.tags)}
                 ${getVerdictBadge(item.verdict, item.rating)}
               </div>
-              <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
+              <div class="flex items-center gap-2 flex-wrap mt-1 text-[11px] text-slate-400">
                 <span>${item.consumedAt ? `${formatShortDate(item.consumedAt)} 劃掉` : '已用完'}</span>
                 ${item.brand ? `<span>· ${escapeHtml(item.brand)}</span>` : ''}
+                ${item.price !== null ? `<span class="font-semibold text-emerald-700">· ${escapeHtml(formatPrice(item.price))}</span>` : ''}
                 ${item.rating ? renderStarsInline(item.rating) : '<span class="text-amber-600 font-medium">點此評分</span>'}
               </div>
             </div>
@@ -1953,7 +2280,7 @@ function doPost(e) {
         const list = document.getElementById('parsed-items-list');
         const count = document.getElementById('parsed-count');
 
-        if (!state.parsedQueue.length) {
+        if (!state.parsedQueue.length || state.addMode !== 'batch-paste') {
           card.classList.add('hidden');
           return;
         }
@@ -2002,6 +2329,8 @@ function doPost(e) {
         renderRatingFilterChips();
         renderRatingsList();
         renderHistoryList();
+        renderFavoritesFilterChips();
+        renderFavoritesList();
         renderTagPicker('m-tags-picker', state.manualTags, 'manual');
         if (!document.getElementById('tag-manager-modal').classList.contains('hidden')) {
           renderTagManagerModal();
@@ -2032,7 +2361,7 @@ function doPost(e) {
 
       function switchAddMode(mode) {
         state.addMode = mode;
-        ['batch-paste', 'manual'].forEach(m => {
+        ['batch-paste', 'favorites', 'manual'].forEach(m => {
           document.getElementById(`add-panel-${m}`).classList.toggle('hidden', m !== mode);
         });
         document.querySelectorAll('.add-mode-btn').forEach(btn => {
@@ -2044,6 +2373,23 @@ function doPost(e) {
           btn.classList.toggle('text-slate-600', !active);
           btn.classList.toggle('font-medium', !active);
         });
+        renderParsedQueue();
+        if (mode === 'favorites') {
+          renderFavoritesFilterChips();
+          renderFavoritesList();
+        }
+      }
+
+      function updateModalFavoriteUI() {
+        const btn = document.getElementById('btn-toggle-favorite-modal');
+        const lbl = document.getElementById('btn-toggle-favorite-modal-label');
+        if (!btn || !lbl) return;
+        const active = Boolean(state.modalFavorite);
+        btn.classList.toggle('bg-amber-100', active);
+        btn.classList.toggle('text-amber-800', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('text-slate-600', !active);
+        lbl.textContent = active ? '已釘選' : '常用';
       }
 
       function openItemModal(id) {
@@ -2053,6 +2399,7 @@ function doPost(e) {
         document.getElementById('e-id').value = item.id;
         document.getElementById('e-name').value = item.name || '';
         document.getElementById('e-brand').value = item.brand || '';
+        document.getElementById('e-price').value = item.price !== null && item.price !== undefined ? item.price : '';
         document.getElementById('e-qty').value = item.qty || '1份';
         document.getElementById('e-zone').value = item.zone || '冷藏';
         document.getElementById('e-expiry').value = item.expiry || todayStr(7);
@@ -2065,7 +2412,9 @@ function doPost(e) {
 
         state.modalRating = item.rating || 0;
         state.modalVerdict = item.verdict || '';
+        state.modalFavorite = isProductFavorite(getProductKey(item));
         updateModalRatingUI();
+        updateModalFavoriteUI();
 
         const toggleBtn = document.getElementById('btn-toggle-consumed-modal');
         toggleBtn.textContent = item.consumed ? '放回冰箱' : '劃掉用完';
@@ -2101,12 +2450,16 @@ function doPost(e) {
         const item = state.items.find(i => i.id === id);
         if (!item) return;
         normalizeItemCounts(item);
+        const key = getProductKey(item);
+        const latestPrice = getLatestPriceForProduct(key);
+        const isFav = isProductFavorite(key);
         closeItemModal();
         switchTab('add');
         switchAddMode('manual');
 
         document.getElementById('m-name').value = item.name || '';
         document.getElementById('m-brand').value = item.brand || '';
+        document.getElementById('m-price').value = latestPrice !== null ? latestPrice : '';
         const fullQty = item.total > 1 ? `${item.total}${item.unit || '個'}` : (item.qty || '1個');
         document.getElementById('m-qty').value = fullQty;
         document.getElementById('m-zone').value = item.zone || '冷藏';
@@ -2117,11 +2470,11 @@ function doPost(e) {
         state.manualTags = parseTagsInput(item.tags || []);
         renderTagPicker('m-tags-picker', state.manualTags, 'manual');
 
-        state.copiedRatingMeta = (item.rating || item.verdict)
-          ? { rating: item.rating || 0, verdict: item.verdict || '' }
+        state.copiedRatingMeta = (item.rating || item.verdict || isFav)
+          ? { rating: item.rating || 0, verdict: item.verdict || '', favorite: isFav }
           : null;
 
-        document.getElementById('duplicate-banner-text').textContent = `已複製「${item.name}」，確認到期日即可加入`;
+        document.getElementById('duplicate-banner-text').textContent = `已複製「${item.name}」，確認金額與到期日即可加入`;
         document.getElementById('duplicate-banner').classList.remove('hidden');
 
         setTimeout(() => {
@@ -2285,6 +2638,7 @@ function doPost(e) {
               state.manualTags = state.manualTags.filter(t => t !== tag);
               state.modalTags = state.modalTags.filter(t => t !== tag);
               if (state.tagFilter === tag) state.tagFilter = 'all';
+              if (state.favoriteFilter === tag) state.favoriteFilter = 'all';
               saveState();
               renderAll();
               showSimpleToast(`已刪除標籤 #${tag}`);
@@ -2340,9 +2694,13 @@ function doPost(e) {
             showSimpleToast(`已將「${item.name}」放回冰箱`);
           } else if (action === 'rebuy') {
             normalizeItemCounts(item);
+            const key = getProductKey(item);
+            const latestPrice = getLatestPriceForProduct(key);
             const copy = {
               ...item,
               id: uid(),
+              price: latestPrice !== null ? latestPrice : parsePriceValue(item.price),
+              favorite: isProductFavorite(key),
               tags: [...(item.tags || [])],
               consumed: false,
               consumedAt: null,
@@ -2384,6 +2742,41 @@ function doPost(e) {
           state.ratingFilter = chip.dataset.rfilter;
           renderRatingFilterChips();
           renderRatingsList();
+        });
+
+        // Favorites / Quick Copy Tab Search, Filters & Actions
+        document.getElementById('favorites-search').addEventListener('input', e => {
+          state.favoriteSearch = e.target.value;
+          renderFavoritesList();
+        });
+        document.getElementById('favorites-filters').addEventListener('click', e => {
+          const chip = e.target.closest('[data-ffilter]');
+          if (!chip) return;
+          state.favoriteFilter = chip.dataset.ffilter;
+          renderFavoritesFilterChips();
+          renderFavoritesList();
+        });
+        document.getElementById('favorites-list').addEventListener('click', e => {
+          const btn = e.target.closest('[data-fav-action]');
+          if (!btn) return;
+          const action = btn.dataset.favAction;
+          const id = btn.dataset.id;
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+
+          if (action === 'pin') {
+            const key = getProductKey(item);
+            const nextFav = !isProductFavorite(key);
+            syncFavoriteAcrossProduct(key, nextFav);
+            saveState();
+            renderFavoritesFilterChips();
+            renderFavoritesList();
+            showSimpleToast(nextFav ? `已釘選「${item.name}」為常用 📌` : `已取消釘選「${item.name}」`);
+          } else if (action === 'fill') {
+            duplicateItemToForm(id);
+          } else if (action === 'quick-add') {
+            quickAddItemFromTemplate(id);
+          }
         });
 
         // Add Sub-mode Switcher
@@ -2479,11 +2872,16 @@ function doPost(e) {
           valid.forEach((p, idx) => {
             const counts = parseQtyString((p.qty || '1份').trim());
             const tags = parseTagsInput(p.tagsText !== undefined ? p.tagsText : p.tags);
+            const name = p.name.trim();
+            const brand = (p.brand || '').trim();
+            const key = getProductKey({ name, brand });
             ensureCustomTags(tags);
             state.items.unshift({
               id: uid(),
-              name: p.name.trim(),
-              brand: (p.brand || '').trim(),
+              name,
+              brand,
+              price: null,
+              favorite: isProductFavorite(key),
               qty: counts.qty,
               total: counts.total,
               remaining: counts.remaining,
@@ -2538,6 +2936,7 @@ function doPost(e) {
             saveState();
             renderTagFilterChips();
             renderRatingFilterChips();
+            renderFavoritesFilterChips();
           }
           renderTagPicker(pickerId, state[listKey], scope);
           return true;
@@ -2599,14 +2998,20 @@ function doPost(e) {
             document.getElementById('m-expiry').focus();
             return;
           }
+          const brand = document.getElementById('m-brand').value.trim();
+          const price = parsePriceValue(document.getElementById('m-price').value);
           const extraManualTags = parseTagsInput(document.getElementById('m-tag-input').value);
           const finalTags = parseTagsInput([...state.manualTags, ...extraManualTags]);
           ensureCustomTags(finalTags);
           const counts = parseQtyString(document.getElementById('m-qty').value.trim() || '1個');
+          const productKey = getProductKey({ name, brand });
+          const isFav = Boolean((state.copiedRatingMeta && state.copiedRatingMeta.favorite) || isProductFavorite(productKey));
           state.items.unshift({
             id: uid(),
             name,
-            brand: document.getElementById('m-brand').value.trim(),
+            brand,
+            price,
+            favorite: isFav,
             qty: counts.qty,
             total: counts.total,
             remaining: counts.remaining,
@@ -2676,6 +3081,18 @@ function doPost(e) {
 
         // Item Detail Modal
         document.getElementById('btn-close-item-modal').addEventListener('click', closeItemModal);
+        document.getElementById('btn-toggle-favorite-modal').addEventListener('click', () => {
+          const id = document.getElementById('e-id').value;
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+          state.modalFavorite = !state.modalFavorite;
+          syncFavoriteAcrossProduct(item, state.modalFavorite);
+          saveState();
+          updateModalFavoriteUI();
+          renderFavoritesFilterChips();
+          renderFavoritesList();
+          showSimpleToast(state.modalFavorite ? `已釘選「${item.name}」為常用 📌` : `已取消釘選「${item.name}」`);
+        });
         document.getElementById('btn-duplicate-item-modal').addEventListener('click', () => {
           const id = document.getElementById('e-id').value;
           if (id) duplicateItemToForm(id);
@@ -2719,6 +3136,7 @@ function doPost(e) {
           if (!item) return;
           item.name = document.getElementById('e-name').value.trim() || item.name;
           item.brand = document.getElementById('e-brand').value.trim();
+          item.price = parsePriceValue(document.getElementById('e-price').value);
           const newQtyText = document.getElementById('e-qty').value.trim() || '1個';
           if (newQtyText !== item.qty) {
             const counts = parseQtyString(newQtyText);
@@ -2741,7 +3159,9 @@ function doPost(e) {
           item.rating = state.modalRating;
           item.verdict = state.modalVerdict;
           item.review = document.getElementById('e-review').value.trim();
+          item.favorite = Boolean(state.modalFavorite);
           syncRatingAcrossProduct(item);
+          syncFavoriteAcrossProduct(item, item.favorite);
           saveState();
           closeItemModal();
           renderAll();
@@ -2880,6 +3300,8 @@ function doPost(e) {
             state.items = createSampleItems().map(normalizeItemCounts);
             state.customTags = [...DEFAULT_CUSTOM_TAGS];
             state.tagFilter = 'all';
+            state.ratingFilter = 'all';
+            state.favoriteFilter = 'all';
             saveState();
             renderAll();
             document.getElementById('settings-modal').classList.add('hidden');
